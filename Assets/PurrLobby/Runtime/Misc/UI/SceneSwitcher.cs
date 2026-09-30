@@ -74,7 +74,7 @@ namespace PurrLobby
             }
             
             // Load game scene - ConnectionStarter in new scene will handle network initialization
-            SceneManager.LoadSceneAsync(nextScene);
+            SceneManager.LoadScene(nextScene);
         }
     }
 }
