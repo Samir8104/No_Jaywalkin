@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6122518893532314916}
   - component: {fileID: 5786691150285115224}
   - component: {fileID: 5568966936988864572}
+  - component: {fileID: 5568966936988864573}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -82,6 +83,23 @@ MonoBehaviour:
   defaultHeight: 0.05
   crouchHeight: 1
   crouchSpeed: 3
+--- !u!114 &5568966936988864573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2614023981328342606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 817fe5016bd0a2a49a95b6eb338bb132, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.NetworkTransform
+  _syncPosition: 1
+  _syncRotation: 1
+  _syncScale: 0
+  _syncParent: 0
+  _ownerAuth: 1
 --- !u!1 &5681229985601081567
 GameObject:
   m_ObjectHideFlags: 0

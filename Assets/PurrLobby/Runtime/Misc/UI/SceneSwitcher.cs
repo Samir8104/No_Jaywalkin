@@ -23,7 +23,7 @@ namespace PurrLobby
         [SerializeField] private bool subscribeToOnAllReady = true;
 
         // Prevents duplicate scene transitions
-        private static bool _hasAlreadySwitched = false;
+        private bool _hasAlreadySwitched = false;
 
         private void Start()
         {
@@ -57,18 +57,18 @@ namespace PurrLobby
                 return;
             }
             
-            _hasAlreadySwitched = true;
-            
             if (string.IsNullOrEmpty(nextScene))
             {
                 PurrLogger.LogError("Next scene name is not set!", this);
                 return;
             }
 
+            _hasAlreadySwitched = true;
+
             PurrLogger.Log($"Switching to scene: {nextScene}", this);
             
             // Mark lobby as started to prevent new players from joining
-            if (lobbyManager != null)
+            if (lobbyManager != null && lobbyManager.CurrentLobby.IsOwner)
             {
                 lobbyManager.SetLobbyStarted();
             }

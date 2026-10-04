@@ -3,6 +3,7 @@ using PurrNet;
 using PurrNet.Logging;
 using PurrNet.Transports;
 using UnityEngine;
+using PurrNet.Steam;
 
 #if UTP_LOBBYRELAY
 using PurrNet.UTP;
@@ -110,6 +111,39 @@ namespace PurrLobby
             if (!_lobbyDataHolder.CurrentLobby.IsValid)
             {
                 PurrLogger.LogError($"Failed to start connection. Lobby is invalid!", this);
+                return;
+            }
+
+            // A Steam lobby is matchmaking data. Its owner is the gameplay endpoint.
+            if (_networkManager.transport is SteamTransport steamTransport)
+            {
+#if STEAMWORKS_NET_PACKAGE && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX)
+                if (!ulong.TryParse(_lobbyDataHolder.CurrentLobby.LobbyId, out var lobbyId))
+                {
+                    PurrLogger.LogError("Cannot connect: the Steam lobby ID is invalid.", this);
+                    return;
+                }
+
+                var hostId = Steamworks.SteamMatchmaking.GetLobbyOwner(new Steamworks.CSteamID(lobbyId));
+                if (hostId == Steamworks.CSteamID.Nil)
+                {
+                    PurrLogger.LogError("Cannot connect: the Steam lobby has no owner.", this);
+                    return;
+                }
+
+                steamTransport.peerToPeer = true;
+                steamTransport.dedicatedServer = false;
+                steamTransport.address = hostId.m_SteamID.ToString();
+
+                bool isHost = hostId == Steamworks.SteamUser.GetSteamID();
+                PurrLogger.Log($"Steam gameplay: lobby {lobbyId}, host {hostId.m_SteamID}, role {(isHost ? "Host" : "Client")}", this);
+                if (isHost)
+                    _networkManager.StartHost();
+                else
+                    StartCoroutine(StartClient());
+#else
+                PurrLogger.LogError("Steam gameplay requires Steamworks.NET on a supported desktop platform.", this);
+#endif
                 return;
             }
 

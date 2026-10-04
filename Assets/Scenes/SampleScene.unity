@@ -598,6 +598,7 @@ GameObject:
   - component: {fileID: 1891509305}
   - component: {fileID: 1891509304}
   - component: {fileID: 1891509303}
+  - component: {fileID: 1891509306}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -614,22 +615,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 1891509302}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc64ff707d914a64e95f2ac0bf554c09, type: 3}
+  m_Script: {fileID: 11500000, guid: 4ccc454d6a19ac140b15f8d619d0fb5e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.Transports.UDPTransport
-  _automaticCloudSetups:
-    _adaptToEdgegap: 1
-  _serverPort: 5000
-  _maxConnections: 100
-  _address: 127.0.0.1
-  _timeoutInSeconds: 5
-  _networkSimulation:
-    includeInBuild: 0
-    simulateLatency: 0
-    minLatency: 30
-    maxLatency: 100
-    simulatePacketLoss: 0
-    packetLossChance: 10
+  m_EditorClassIdentifier: PurrNet.Steam.Runtime::PurrNet.Steam.SteamTransport
+  _serverPort: 5003
+  _dedicatedServer: 0
+  _peerToPeer: 1
+  _address:
 --- !u!114 &1891509304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -643,12 +635,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.NetworkManager
   _stopPlayingOnDisconnect: 0
-  _startServerFlags: 9
-  _startClientFlags: 7
+  _startServerFlags: 0
+  _startClientFlags: 0
   _cookieScope: 1
-  _dontDestroyOnLoad: 0
+  _dontDestroyOnLoad: 1
   _transport: {fileID: 1891509303}
-  _networkPrefabs: {fileID: 11400000, guid: 0c1a63c7b9761d74fa43d11a15b9dd3f, type: 2}
+  _networkPrefabs: {fileID: 11400000, guid: 5b028cc94c5646e8b809b8828067be55, type: 2}
   _networkAssets: {fileID: 0}
   _networkRules: {fileID: 11400000, guid: 1dc75c9f885c654478b3073f1c169ba3, type: 2}
   _visibilityRules: {fileID: 11400000, guid: 8f014a5bd8dc68646a2a3c0b18c5bbd8, type: 2}
@@ -656,6 +648,18 @@ MonoBehaviour:
   _tickRate: 20
   _mtuExceededBehaviour: 2
   _patchLingeringProcessBug: 0
+--- !u!114 &1891509306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1891509302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5c476fd9733ed148b4631bd99c76108, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PurrNetLobbySetup::PurrLobby.ConnectionStarter
 --- !u!4 &1891509305
 Transform:
   m_ObjectHideFlags: 0

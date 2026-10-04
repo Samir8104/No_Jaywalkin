@@ -23,11 +23,45 @@ public class PlayerMovement : NetworkBehaviour
 
     private bool canMove = true;
 
-    void Start()
+    void Awake()
     {
         characterController = GetComponent<CharacterController>();
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        SetLocalControls(false);
+    }
+
+    protected override void OnSpawned(bool asServer)
+    {
+        if (!asServer)
+            SetLocalControls(isOwner);
+    }
+
+    protected override void OnOwnerChanged(PlayerID? oldOwner, PlayerID? newOwner, bool asServer)
+    {
+        if (!asServer)
+            SetLocalControls(isOwner);
+    }
+
+    protected override void OnDespawned(bool asServer)
+    {
+        if (!asServer)
+            SetLocalControls(false);
+    }
+
+    private void SetLocalControls(bool localOwner)
+    {
+        characterController.enabled = localOwner;
+        if (playerCamera)
+        {
+            playerCamera.enabled = localOwner;
+            if (playerCamera.TryGetComponent<AudioListener>(out var listener))
+                listener.enabled = localOwner;
+        }
+
+        if (localOwner)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     void Update()
