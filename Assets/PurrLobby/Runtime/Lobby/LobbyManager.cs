@@ -59,12 +59,13 @@ namespace PurrLobby
         {
             _lastKnownState = new Lobby { IsValid = false };
 
+            SetupDataHolder();
+
             if (CurrentProvider != null)
                 SetProvider(CurrentProvider);
             else
                 PurrLogger.LogWarning("No lobby provider assigned to LobbyManager.");
 
-            SetupDataHolder();
         }
 
         private void SetupDataHolder()
@@ -133,11 +134,7 @@ namespace PurrLobby
         private void SubscribeToProviderEvents()
         {
             _currentProvider.OnLobbyJoinFailed += message => InvokeDelayed(() => OnRoomJoinFailed.Invoke(message));
-            _currentProvider.OnLobbyLeft += () => InvokeDelayed(() =>
-            {
-                _currentLobby = default;
-                OnRoomLeft?.Invoke();
-            });
+            _currentProvider.OnLobbyLeft += () => InvokeDelayed(CompleteLobbyLeave);
             
             _currentProvider.OnLobbyUpdated += room => InvokeDelayed(() =>
             {
@@ -238,8 +235,11 @@ namespace PurrLobby
             {
                 EnsureProviderSet();
                 var room = await _currentProvider.CreateLobbyAsync(maxPlayers, roomProperties);
+                if (!room.IsValid)
+                    throw new InvalidOperationException("Failed to create the lobby. Please try again.");
                 _currentLobby = room;
                 OnRoomUpdated?.Invoke(room);
+                OnRoomJoined?.Invoke(room);
             });
         }
 
@@ -252,7 +252,7 @@ namespace PurrLobby
             {
                 EnsureProviderSet();
                 await _currentProvider.LeaveLobbyAsync();
-                OnRoomLeft?.Invoke();
+                CompleteLobbyLeave();
             });
         }
 
@@ -265,8 +265,17 @@ namespace PurrLobby
             {
                 EnsureProviderSet();
                 await _currentProvider.LeaveLobbyAsync(lobbyId);
-                OnRoomLeft?.Invoke();
+                CompleteLobbyLeave();
             });
+        }
+
+        private void CompleteLobbyLeave()
+        {
+            if (!_lobbyDataHolder || !_currentLobby.IsValid) return;
+            _currentLobby = default;
+            _lastKnownState = default;
+            IsStarting = false;
+            OnRoomLeft?.Invoke();
         }
 
         /// <summary>
@@ -412,6 +421,7 @@ namespace PurrLobby
             catch (Exception ex)
             {
                 PurrLogger.LogError($"Task Error: {ex.Message}");
+                InvokeDelayed(() => OnError?.Invoke(ex.Message));
             }
             finally
             {

@@ -9,6 +9,49 @@ namespace PurrLobby
     {
         [SerializeField] private List<View> allViews = new();
         [SerializeField] private View defaultView;
+        [SerializeField] private bool showErrorsOnlyAfterLobbyAction;
+        private bool _lobbyActionRequested;
+        private LobbyManager _lobbyManager;
+        private string _errorMessage;
+
+        private void Awake()
+        {
+            _lobbyManager = FindFirstObjectByType<LobbyManager>();
+            if (_lobbyManager)
+                _lobbyManager.OnError.AddListener(OnLobbyError);
+        }
+
+        private void OnDestroy()
+        {
+            if (_lobbyManager)
+                _lobbyManager.OnError.RemoveListener(OnLobbyError);
+        }
+
+        private void OnLobbyError(string message)
+        {
+            if (showErrorsOnlyAfterLobbyAction && !_lobbyActionRequested) return;
+            ShowError(message);
+        }
+
+        public void ShowError(string message)
+        {
+            HideView<CreatingRoomView>();
+            HideView<LoadingRoomView>();
+            _errorMessage = message;
+        }
+
+        private void OnGUI()
+        {
+            if (string.IsNullOrEmpty(_errorMessage))
+                return;
+
+            var width = Mathf.Min(480f, Screen.width - 32f);
+            GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Screen.height / 2f - 80f, width, 160f), GUI.skin.box);
+            GUILayout.Label(_errorMessage, new GUIStyle(GUI.skin.label) { wordWrap = true });
+            if (GUILayout.Button("OK"))
+                _errorMessage = null;
+            GUILayout.EndArea();
+        }
 
         private void Start()
         {
@@ -85,16 +128,20 @@ namespace PurrLobby
 
         public void OnBrowseClicked()
         {
+            _lobbyActionRequested = true;
             ShowView<BrowseView>();
         }
         
         public void OnRoomCreateClicked()
         {
+            _lobbyActionRequested = true;
+            _errorMessage = null;
             ShowView<CreatingRoomView>(false);
         }
         
         public void OnJoiningRoom()
         {
+            _lobbyActionRequested = true;
             ShowView<LoadingRoomView>(false);
         }
 

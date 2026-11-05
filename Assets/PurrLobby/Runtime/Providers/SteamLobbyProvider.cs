@@ -43,9 +43,7 @@ namespace PurrLobby.Providers
         
         [SerializeField] private bool handleSteamInit = false;
 
-        private Steamworks.CallResult<Steamworks.LobbyCreated_t> _LobbyCreated;
-        private Steamworks.CallResult<Steamworks.LobbyEnter_t> _LobbyEnter;
-        private Steamworks.CallResult<Steamworks.LobbyMatchList_t> _LobbyMatchList;
+        private const int SteamRequestTimeoutMilliseconds = 30000;
 
         private Steamworks.CSteamID _currentLobby = Steamworks.CSteamID.Nil;
 
@@ -74,30 +72,31 @@ namespace PurrLobby.Providers
 
         public async Task<Lobby> CreateLobbyAsync(int maxPlayers, Dictionary<string, string> lobbyProperties = null)
         {
-            if (!IsSteamClientAvailable)
-                return default;
+            EnsureSteamAvailable();
 
-            _LobbyCreated ??= Steamworks.CallResult<Steamworks.LobbyCreated_t>.Create();
+            using var lobbyCreated = Steamworks.CallResult<Steamworks.LobbyCreated_t>.Create();
 
             var tcs = new TaskCompletionSource<bool>();
             Steamworks.CSteamID lobbyId = Steamworks.CSteamID.Nil;
             var lobbyName = $"{Steamworks.SteamFriends.GetPersonaName()}'s Lobby";
 
             var handle = Steamworks.SteamMatchmaking.CreateLobby((Steamworks.ELobbyType)lobbyType, maxPlayers);
-            _LobbyCreated.Set(handle, (result, ioError) =>
+            if (handle == SteamAPICall_t.Invalid)
+                throw new InvalidOperationException("Steam could not start creating the lobby. Please try again.");
+            lobbyCreated.Set(handle, (result, ioError) =>
             {
                 if(!ioError && result.m_eResult == Steamworks.EResult.k_EResultOK)
                 {
                     lobbyId = new Steamworks.CSteamID(result.m_ulSteamIDLobby);
-                    tcs.TrySetResult(true);
                     Steamworks.SteamMatchmaking.SetLobbyData(lobbyId, "Name", lobbyName);
                     Steamworks.SteamMatchmaking.SetLobbyData(lobbyId, "Started", "False");
+                    tcs.TrySetResult(true);
                 }
                 else
                     tcs.TrySetResult(false);
             });
 
-            if (!await tcs.Task)
+            if (!await AwaitSteamRequest(tcs.Task, "creating the lobby"))
                 return new Lobby { IsValid = false };
 
             _currentLobby = lobbyId;
@@ -122,8 +121,7 @@ namespace PurrLobby.Providers
 
         public Task<List<FriendUser>> GetFriendsAsync(LobbyManager.FriendFilter filter)
         {
-            if (!IsSteamClientAvailable)
-                return default;
+            EnsureSteamAvailable();
 
             var friends = new List<FriendUser>();
             int friendCount = Steamworks.SteamFriends.GetFriendCount(Steamworks.EFriendFlags.k_EFriendFlagImmediate);
@@ -173,39 +171,39 @@ namespace PurrLobby.Providers
 
         public Task InitializeAsync()
         {
+            EnsureSteamAvailable();
+            return Task.CompletedTask;
+        }
+
+        private void RegisterCallbacks()
+        {
+            // Native callbacks are registered only after a successful Steam init.
+            if (_lobbyDataUpdateCallback != null)
+                return;
             _avatarImageLoadedCallback = Steamworks.Callback<Steamworks.AvatarImageLoaded_t>.Create(OnAvatarImageLoaded);
             _lobbyDataUpdateCallback = Steamworks.Callback<Steamworks.LobbyDataUpdate_t>.Create(OnLobbyDataUpdate);
             _lobbyChatUpdateCallback = Steamworks.Callback<Steamworks.LobbyChatUpdate_t>.Create(OnLobbyChatUpdate);
             _gameLobbyJoinRequestedCallback = Steamworks.Callback<Steamworks.GameLobbyJoinRequested_t>.Create(OnGameLobbyJoinRequested);
 
-            if (handleSteamInit)
-                HandleSteamInit();
-            
-            return Task.CompletedTask;
         }
 
-        private void HandleSteamInit()
+        private void EnsureSteamAvailable()
         {
             if (handleSteamInit)
-            {
-                if (!SteamAPI.Init())
-                {
-                    PurrLogger.LogError("SteamAPI initialization failed.");
-                    OnError?.Invoke("SteamAPI initialization failed.");
-                    return;
-                }
-                RunSteamCallbacks();
-            }
+                SteamApiRuntime.EnsureInitialized();
+            if (!IsSteamClientAvailable || !SteamUser.BLoggedOn())
+                throw new InvalidOperationException("Could not connect to Steam. Open Steam and sign in, then try again.");
+            RegisterCallbacks();
         }
-        
-        private async void RunSteamCallbacks()
+
+        private static async Task<T> AwaitSteamRequest<T>(Task<T> request, string operation)
         {
-            var runCallbacks = true;
-            while (runCallbacks)
-            {
-                SteamAPI.RunCallbacks();
-                await Task.Delay(16);
-            }
+            using var timeoutCancellation = new System.Threading.CancellationTokenSource();
+            var timeout = Task.Delay(SteamRequestTimeoutMilliseconds, timeoutCancellation.Token);
+            if (await Task.WhenAny(request, timeout) != request)
+                throw new TimeoutException($"Steam timed out while {operation}. Check your connection and try again.");
+            timeoutCancellation.Cancel();
+            return await request;
         }
 
         public Task InviteFriendAsync(FriendUser user)
@@ -221,18 +219,21 @@ namespace PurrLobby.Providers
 
         public async Task<Lobby> JoinLobbyAsync(string lobbyId)
         {
-            if (!IsSteamClientAvailable || string.IsNullOrEmpty(lobbyId))
+            EnsureSteamAvailable();
+            if (string.IsNullOrEmpty(lobbyId))
                 return default;
 
-            _LobbyEnter ??= Steamworks.CallResult<Steamworks.LobbyEnter_t>.Create();
+            using var lobbyEnter = Steamworks.CallResult<Steamworks.LobbyEnter_t>.Create();
 
             var tcs = new TaskCompletionSource<bool>();
             var cLobbyId = new Steamworks.CSteamID(ulong.Parse(lobbyId));
             var handle = Steamworks.SteamMatchmaking.JoinLobby(cLobbyId);
 
-            _LobbyEnter.Set(handle, (result, ioError) =>
+            if (handle == SteamAPICall_t.Invalid)
+                throw new InvalidOperationException("Steam could not start joining the lobby. Please try again.");
+            lobbyEnter.Set(handle, (result, ioError) =>
             {
-                if (result.m_EChatRoomEnterResponse == (uint)Steamworks.EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
+                if (!ioError && result.m_EChatRoomEnterResponse == (uint)Steamworks.EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
                 {
                     _currentLobby = new Steamworks.CSteamID(result.m_ulSteamIDLobby);
                     tcs.TrySetResult(true);
@@ -243,7 +244,7 @@ namespace PurrLobby.Providers
                 }
             });
 
-            if (!await tcs.Task)
+            if (!await AwaitSteamRequest(tcs.Task, "joining the lobby"))
             {
                 OnLobbyJoinFailed?.Invoke($"Failed to join lobby {lobbyId}.");
                 return new Lobby { IsValid = false };
@@ -286,8 +287,7 @@ namespace PurrLobby.Providers
 
         public async Task<List<Lobby>> SearchLobbiesAsync(int maxRoomsToFind = 10, Dictionary<string, string> filters = null)
         {
-            if (!IsSteamClientAvailable)
-                return new List<Lobby>();
+            EnsureSteamAvailable();
 
             var tcs = new TaskCompletionSource<List<Lobby>>();
             var results = new List<Lobby>();
@@ -303,9 +303,17 @@ namespace PurrLobby.Providers
             Steamworks.SteamMatchmaking.AddRequestLobbyListStringFilter("Started", "False", Steamworks.ELobbyComparison.k_ELobbyComparisonEqual);
             Steamworks.SteamMatchmaking.AddRequestLobbyListResultCountFilter(maxLobbiesToFind);
 
-            _LobbyMatchList ??= Steamworks.CallResult<Steamworks.LobbyMatchList_t>.Create();
-            _LobbyMatchList.Set(Steamworks.SteamMatchmaking.RequestLobbyList(), (result, ioError) =>
+            using var lobbyMatchList = Steamworks.CallResult<Steamworks.LobbyMatchList_t>.Create();
+            var handle = Steamworks.SteamMatchmaking.RequestLobbyList();
+            if (handle == SteamAPICall_t.Invalid)
+                throw new InvalidOperationException("Steam could not start searching for lobbies. Please try again.");
+            lobbyMatchList.Set(handle, (result, ioError) =>
             {
+                if (ioError)
+                {
+                    tcs.TrySetException(new InvalidOperationException("Steam failed to search for lobbies. Please try again."));
+                    return;
+                }
                 int totalLobbies = (int)result.m_nLobbiesMatching;
 
                 for (int i = 0; i < totalLobbies; i++)
@@ -328,7 +336,7 @@ namespace PurrLobby.Providers
                 tcs.TrySetResult(results);
             });
 
-            return await tcs.Task;
+            return await AwaitSteamRequest(tcs.Task, "searching for lobbies");
         }
 
         public Task SetIsReadyAsync(string userId, bool isReady)
@@ -404,8 +412,17 @@ namespace PurrLobby.Providers
 
         public void Shutdown()
         {
-            //Not needed
+            _avatarImageLoadedCallback?.Dispose();
+            _lobbyDataUpdateCallback?.Dispose();
+            _lobbyChatUpdateCallback?.Dispose();
+            _gameLobbyJoinRequestedCallback?.Dispose();
+            _avatarImageLoadedCallback = null;
+            _lobbyDataUpdateCallback = null;
+            _lobbyChatUpdateCallback = null;
+            _gameLobbyJoinRequestedCallback = null;
         }
+
+        private void OnDestroy() => Shutdown();
 
         private List<LobbyUser> GetLobbyUsers(Steamworks.CSteamID lobbyId)
         {

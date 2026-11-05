@@ -9,6 +9,12 @@ EditorBuildSettings:
     path: Assets/Scenes/LobbySample.unity
     guid: 163ab76a47bff6646b7627336bc33bdf
   - enabled: 1
+    path: Assets/Scenes/ParkingLot.unity
+    guid: 5f924ba1d4cc33b4aba0763abe344218
+  - enabled: 1
+    path: Assets/Scenes/PrototypeMenu.unity
+    guid: 3b1ed7f6ddf8e7948aeef38f5a4baa54
+  - enabled: 1
     path: Assets/PurrLobby/LobbyScenes/NetworkedScene.unity
     guid: e6ba6bbd3072e63449ec09bda4a1b5e6
   - enabled: 1
