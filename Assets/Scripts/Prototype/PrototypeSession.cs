@@ -29,19 +29,29 @@ namespace NoJaywalking.Prototype
 
         public static void ReturnToMenu()
         {
-            if (ReturningToMenu) return;
+            if (ReturningToMenu)
+            {
+                return;
+            }
             ReturningToMenu = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             var manager = NetworkManager.main;
-            if (manager) { manager.StopClient(); manager.StopServer(); UnityEngine.Object.Destroy(manager.gameObject); }
+            if (manager)
+            {
+                manager.StopClient();
+                manager.StopServer();
+                UnityEngine.Object.Destroy(manager.gameObject);
+            }
             var holder = UnityEngine.Object.FindFirstObjectByType<LobbyDataHolder>();
             if (holder && holder.CurrentLobby.IsValid)
             {
                 try
                 {
                     if (ulong.TryParse(holder.CurrentLobby.LobbyId, out var id))
+                    {
                         Steamworks.SteamMatchmaking.LeaveLobby(new Steamworks.CSteamID(id));
+                    }
                 }
                 catch (Exception) { /* Steam may have already disconnected. */ }
                 holder.SetCurrentLobby(default);

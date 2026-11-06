@@ -25,14 +25,23 @@ namespace NoJaywalking.Prototype
 
         private static void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != "LobbySample" && scene.name != "PrototypeMenu" && scene.name != "ParkingLot") return;
+            if (scene.name != "LobbySample" && scene.name != "PrototypeMenu" && scene.name != "ParkingLot")
+            {
+                return;
+            }
             if (!_displayConfigured)
             {
                 _displayConfigured = true;
 #if !UNITY_EDITOR
                 var pc = Array.IndexOf(QualitySettings.names, "PC");
-                if (pc >= 0) QualitySettings.SetQualityLevel(pc, true);
-                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset pipeline) pipeline.renderScale = 1;
+                if (pc >= 0)
+                {
+                    QualitySettings.SetQualityLevel(pc, true);
+                }
+                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset pipeline)
+                {
+                    pipeline.renderScale = 1;
+                }
                 var args = Environment.GetCommandLineArgs();
                 // Explicit test/window arguments still work. Normal launches replace stale low-resolution preferences.
                 if (!Application.isBatchMode && Array.IndexOf(args, "-screen-width") < 0 &&
@@ -43,7 +52,10 @@ namespace NoJaywalking.Prototype
                 }
 #endif
             }
-            if (scene.name != "LobbySample") ApplyScene(scene);
+            if (scene.name != "LobbySample")
+            {
+                ApplyScene(scene);
+            }
         }
 
         private static void ApplyNightLighting(Scene scene)
@@ -56,7 +68,10 @@ namespace NoJaywalking.Prototype
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var light in root.GetComponentsInChildren<Light>(true))
                     if (light.type == LightType.Directional && light.gameObject.activeInHierarchy)
-                    { moon = light; break; }
+                    {
+                        moon = light;
+                        break;
+                    }
             if (!moon)
             {
                 var lighting = new GameObject("Moonlight");
@@ -78,7 +93,10 @@ namespace NoJaywalking.Prototype
 
         public static void ApplyScene(Scene scene)
         {
-            if (scene.name == "ParkingLot" || scene.name == "PrototypeMenu") ApplyNightLighting(scene);
+            if (scene.name == "ParkingLot" || scene.name == "PrototypeMenu")
+            {
+                ApplyNightLighting(scene);
+            }
             // Supply the same ambient probe in the editor and player, including unbaked scenes.
             if (RenderSettings.ambientMode == AmbientMode.Flat)
             {
@@ -91,7 +109,10 @@ namespace NoJaywalking.Prototype
                 foreach (var camera in root.GetComponentsInChildren<Camera>(true))
                 {
                     camera.allowDynamicResolution = false;
-                    if (RenderSettings.skybox) camera.clearFlags = CameraClearFlags.Skybox;
+                    if (RenderSettings.skybox)
+                    {
+                        camera.clearFlags = CameraClearFlags.Skybox;
+                    }
                     var data = camera.GetUniversalAdditionalCameraData();
                     data.renderPostProcessing = true;
                     data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;

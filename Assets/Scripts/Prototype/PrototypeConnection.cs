@@ -33,8 +33,14 @@ namespace NoJaywalking.Prototype
                 manager.transport = localTransport;
                 localTransport.address = "127.0.0.1";
                 localTransport.serverPort = 52741;
-                if (PrototypeSession.LocalHost) manager.StartHost();
-                else manager.StartClient();
+                if (PrototypeSession.LocalHost)
+                {
+                    manager.StartHost();
+                }
+                else
+                {
+                    manager.StartClient();
+                }
                 yield break;
             }
             var holder = FindFirstObjectByType<LobbyDataHolder>();
@@ -51,7 +57,10 @@ namespace NoJaywalking.Prototype
             steamTransport.address = host.m_SteamID.ToString();
             steamTransport.peerToPeer = true;
             steamTransport.dedicatedServer = false;
-            if (host == SteamUser.GetSteamID()) manager.StartHost();
+            if (host == SteamUser.GetSteamID())
+            {
+                manager.StartHost();
+            }
             else
             {
                 // Give the lobby owner time to load the arena and open its listener.
@@ -71,7 +80,10 @@ namespace NoJaywalking.Prototype
 
         private void ConnectionChanged(ConnectionState state)
         {
-            if (state == ConnectionState.Connected) _connected = true;
+            if (state == ConnectionState.Connected)
+            {
+                _connected = true;
+            }
             if (_connected && state == ConnectionState.Disconnected && !PrototypeSession.ReturningToMenu)
             {
                 PrototypeSession.Error = "The host disconnected. Create or join another lobby.";
@@ -81,7 +93,10 @@ namespace NoJaywalking.Prototype
 
         private void OnDestroy()
         {
-            if (manager) manager.onClientConnectionState -= ConnectionChanged;
+            if (manager)
+            {
+                manager.onClientConnectionState -= ConnectionChanged;
+            }
         }
     }
 }

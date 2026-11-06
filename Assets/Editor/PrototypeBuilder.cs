@@ -32,7 +32,10 @@ public static class PrototypeBuilder
         Directory.CreateDirectory(ArtPath);
         Directory.CreateDirectory("Assets/Prefabs/Prototype");
         AssetDatabase.Refresh();
-        if (!File.Exists(CarPlaygroundBuilder.PrefabPath)) CarPlaygroundBuilder.CreatePlayground();
+        if (!File.Exists(CarPlaygroundBuilder.PrefabPath))
+        {
+            CarPlaygroundBuilder.CreatePlayground();
+        }
         _red = Mat("Red", MatchRules.TeamColor(0));
         _blue = Mat("Blue", MatchRules.TeamColor(1));
         _yellow = Mat("Road Markings", new Color(.94f,.74f,.28f));
@@ -116,7 +119,10 @@ public static class PrototypeBuilder
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.Development
         });
-        if (report.summary.result != BuildResult.Succeeded) throw new Exception("Prototype build failed: " + report.summary.result);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            throw new Exception("Prototype build failed: " + report.summary.result);
+        }
         Debug.Log("PROTOTYPE_BUILD_PASS");
     }
 
@@ -132,7 +138,10 @@ public static class PrototypeBuilder
             var previous = SceneManager.GetActiveScene();
             var scene = SceneManager.GetSceneByPath(path);
             var opened = !scene.isLoaded;
-            if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            if (opened)
+            {
+                scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            }
             try
             {
                 SceneManager.SetActiveScene(scene);
@@ -143,7 +152,10 @@ public static class PrototypeBuilder
             finally
             {
                 SceneManager.SetActiveScene(previous);
-                if (opened) EditorSceneManager.CloseScene(scene, true);
+                if (opened)
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
             }
         }
         AssetDatabase.SaveAssets();
@@ -153,7 +165,10 @@ public static class PrototypeBuilder
     {
         var sourceScene = SceneManager.GetSceneByPath("Assets/Scenes/SampleScene.unity");
         var opened = !sourceScene.isLoaded;
-        if (opened) sourceScene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Additive);
+        if (opened)
+        {
+            sourceScene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Additive);
+        }
         try
         {
             var source = sourceScene.GetRootGameObjects().First(go => go.GetComponent<NetworkManager>());
@@ -161,7 +176,10 @@ public static class PrototypeBuilder
             clone.name = "NetworkManager";
             SceneManager.MoveGameObjectToScene(clone, target);
             var oldStarter = clone.GetComponent<ConnectionStarter>();
-            if (oldStarter) Object.DestroyImmediate(oldStarter);
+            if (oldStarter)
+            {
+                Object.DestroyImmediate(oldStarter);
+            }
             var manager = clone.GetComponent<NetworkManager>();
             var settings = new SerializedObject(manager);
             settings.FindProperty("_dontDestroyOnLoad").boolValue = false;
@@ -176,7 +194,10 @@ public static class PrototypeBuilder
         }
         finally
         {
-            if (opened) EditorSceneManager.CloseScene(sourceScene, true);
+            if (opened)
+            {
+                EditorSceneManager.CloseScene(sourceScene, true);
+            }
             SceneManager.SetActiveScene(target);
         }
     }
@@ -232,7 +253,10 @@ public static class PrototypeBuilder
             for (var x = -68; x <= 68; x += 8)
             {
                 GroundPart("Parking stripe",root,x,side*52,.012f,new Vector3(.14f,.024f,7),_white,false);
-                if ((x+68)%24 == 0) ParkedCar(root,ParkingLotLayout.Ground(x+3,side*52,.64f),side>0?180:0,(x+68)%48==0?_orange:container);
+                if ((x+68)%24 == 0)
+                {
+                    ParkedCar(root,ParkingLotLayout.Ground(x+3,side*52,.64f),side>0?180:0,(x+68)%48==0?_orange:container);
+                }
             }
             for (var z = -54; z <= 54; z += 8)
             {
@@ -323,7 +347,10 @@ public static class PrototypeBuilder
     private static void AddPayphoneModel(Transform objective)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PayphonePath);
-        if (!prefab) throw new FileNotFoundException("Payphone objective prefab is missing.",PayphonePath);
+        if (!prefab)
+        {
+            throw new FileNotFoundException("Payphone objective prefab is missing.",PayphonePath);
+        }
         var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab,objective.gameObject.scene);
         model.transform.SetParent(objective,false);
         model.transform.localPosition = Vector3.zero;
@@ -337,22 +364,36 @@ public static class PrototypeBuilder
         var previous = SceneManager.GetActiveScene();
         var scene = SceneManager.GetSceneByPath(ArenaPath);
         var opened = !scene.isLoaded;
-        if (opened) scene = EditorSceneManager.OpenScene(ArenaPath,OpenSceneMode.Additive);
+        if (opened)
+        {
+            scene = EditorSceneManager.OpenScene(ArenaPath,OpenSceneMode.Additive);
+        }
         try
         {
             var match = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PrototypeMatch>(true)).Single();
             for (var i = 0; i < match.objectives.Length; i++)
             {
                 var objective = match.objectives[i];
-                if (!objective) throw new InvalidOperationException("An objective location is missing.");
+                if (!objective)
+                {
+                    throw new InvalidOperationException("An objective location is missing.");
+                }
                 Undo.RegisterFullObjectHierarchyUndo(objective.gameObject,"Replace crossing with payphone");
                 // Retain the objective transform and any manually placed flashing lights.
                 foreach (Transform child in objective.Cast<Transform>().ToArray())
                     if (child.name is "Base" or "Post" or "Button" or "Sign" or "Label" or "Lettering")
+                    {
                         Undo.DestroyObjectImmediate(child.gameObject);
+                    }
                 var model = objective.Find("StreetPayPhone01_1");
-                if (!model) AddPayphoneModel(objective);
-                else model.localRotation = Quaternion.Euler(0,180,0);
+                if (!model)
+                {
+                    AddPayphoneModel(objective);
+                }
+                else
+                {
+                    model.localRotation = Quaternion.Euler(0,180,0);
+                }
                 objective.name = i==3 ? "Timing payphone" : "Payphone " + (i+1);
             }
             EditorSceneManager.MarkSceneDirty(scene);
@@ -361,8 +402,14 @@ public static class PrototypeBuilder
         }
         finally
         {
-            if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
-            if (opened) EditorSceneManager.CloseScene(scene,true);
+            if (previous.IsValid() && previous.isLoaded)
+            {
+                SceneManager.SetActiveScene(previous);
+            }
+            if (opened)
+            {
+                EditorSceneManager.CloseScene(scene,true);
+            }
         }
     }
 
@@ -380,14 +427,21 @@ public static class PrototypeBuilder
             var i = z*(width+1)+x;
             vertices[i] = ParkingLotLayout.Ground(x*2-width,z*2-depth);
             uv[i] = new Vector2(x/(float)width,z/(float)depth);
-            if (z == depth || x == width) continue;
+            if (z == depth || x == width)
+            {
+                continue;
+            }
             var t = (z*width+x)*6;
             triangles[t] = i; triangles[t+1] = i+width+1; triangles[t+2] = i+1;
             triangles[t+3] = i+1; triangles[t+4] = i+width+1; triangles[t+5] = i+width+2;
         }
         var path = ArtPath + "/ParkingSurface.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (!mesh) { mesh = new Mesh {name="Parking surface"}; AssetDatabase.CreateAsset(mesh,path); }
+        if (!mesh)
+        {
+            mesh = new Mesh {name="Parking surface"};
+            AssetDatabase.CreateAsset(mesh,path);
+        }
         mesh.Clear();
         mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
         mesh.RecalculateNormals(); mesh.RecalculateBounds();
@@ -484,7 +538,11 @@ public static class PrototypeBuilder
     {
         var path = ArtPath + "/" + name + ".mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (!material) { material = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(material,path); }
+        if (!material)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material,path);
+        }
         material.color = color;
         material.SetColor("_BaseColor",color);
         material.SetFloat("_Smoothness",.08f);
@@ -500,7 +558,10 @@ public static class PrototypeBuilder
         part.transform.localPosition = position;
         part.transform.localScale = scale;
         part.GetComponent<Renderer>().sharedMaterial = material;
-        if (!collider) Object.DestroyImmediate(part.GetComponent<Collider>());
+        if (!collider)
+        {
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+        }
         return part;
     }
 

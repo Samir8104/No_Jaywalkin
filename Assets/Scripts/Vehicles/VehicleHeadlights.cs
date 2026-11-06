@@ -8,7 +8,10 @@ namespace NoJaywalking.Vehicles
         {
             foreach (var lens in car.GetComponentsInChildren<Transform>(true))
             {
-                if (lens.name != "Headlight") continue;
+                if (lens.name != "Headlight")
+                {
+                    continue;
+                }
                 var position = car.InverseTransformPoint(lens.position);
                 var name = position.x < 0 ? "Left headlight beam" : "Right headlight beam";
                 var beam = car.Find(name);
@@ -22,7 +25,10 @@ namespace NoJaywalking.Vehicles
                 beam.localRotation = Quaternion.Euler(5,0,0);
                 beam.localScale = Vector3.one;
                 var light = beam.GetComponent<Light>();
-                if (!light) light = beam.gameObject.AddComponent<Light>();
+                if (!light)
+                {
+                    light = beam.gameObject.AddComponent<Light>();
+                }
                 light.type = LightType.Spot;
 #if UNITY_EDITOR
                 // Bake settings are editor-only; runtime lights are realtime by default.

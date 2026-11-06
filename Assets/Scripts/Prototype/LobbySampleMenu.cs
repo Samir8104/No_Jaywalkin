@@ -28,9 +28,15 @@ namespace NoJaywalking.Prototype
                 views.ShowError(PrototypeSession.Error);
                 PrototypeSession.Error = null;
             }
-            if (_handledLaunchArguments) return;
+            if (_handledLaunchArguments)
+            {
+                return;
+            }
             _handledLaunchArguments = true;
-            if (PrototypeSession.HasFlag("-practice")) StartSingleplayer();
+            if (PrototypeSession.HasFlag("-practice"))
+            {
+                StartSingleplayer();
+            }
             else if (PrototypeSession.HasFlag("-local-host") || PrototypeSession.HasFlag("-local-client"))
             {
                 PrototypeSession.Practice = false;
@@ -43,9 +49,15 @@ namespace NoJaywalking.Prototype
 
         public void StartSingleplayer()
         {
-            if (_loading) return;
+            if (_loading)
+            {
+                return;
+            }
             _loading = true;
-            if (lobbyManager.CurrentLobby.IsValid) lobbyManager.LeaveLobby();
+            if (lobbyManager.CurrentLobby.IsValid)
+            {
+                lobbyManager.LeaveLobby();
+            }
             PrototypeSession.Practice = true;
             PrototypeSession.LocalHost = PrototypeSession.LocalClient = false;
             PrototypeSession.Error = null;

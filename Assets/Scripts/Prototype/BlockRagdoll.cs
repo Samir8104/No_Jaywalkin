@@ -144,9 +144,14 @@ namespace NoJaywalking.Prototype
                 body.AddForceAtPosition(change * body.mass * transfer, contact, ForceMode.Impulse);
             }
             // Face details follow the head and disappear only for the victim's first-person view.
-            if (pose) foreach (Transform detail in pose)
+            if (pose)
             {
-                if (detail.name != "Face") continue;
+                foreach (Transform detail in pose)
+            {
+                if (detail.name != "Face")
+                {
+                    continue;
+                }
                 var face = Object.Instantiate(detail.gameObject, ragdoll.Head);
                 foreach (var collider in face.GetComponentsInChildren<Collider>()) Object.Destroy(collider);
                 face.transform.position = detail.position;
@@ -154,6 +159,7 @@ namespace NoJaywalking.Prototype
                 face.transform.localScale = detail.lossyScale;
                 face.SetActive(true);
                 foreach (var renderer in face.GetComponentsInChildren<Renderer>()) renderer.enabled = true;
+            }
             }
             ragdoll._headRenderers = ragdoll.Head.GetComponentsInChildren<Renderer>();
             Object.Destroy(root,14);

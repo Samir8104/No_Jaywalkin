@@ -16,7 +16,10 @@ namespace NoJaywalking.Prototype
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Configure()
         {
-            if (_configured) return;
+            if (_configured)
+            {
+                return;
+            }
             var vehicles = Layer(VehicleLayer);
             Physics.IgnoreLayerCollision(vehicles,Layer(PedestrianLayer),true);
             Physics.IgnoreLayerCollision(vehicles,Layer(RagdollLayer),true);
@@ -37,7 +40,10 @@ namespace NoJaywalking.Prototype
         private static int Layer(string name)
         {
             var layer = LayerMask.NameToLayer(name);
-            if (layer < 0) throw new InvalidOperationException("Missing prototype physics layer: " + name);
+            if (layer < 0)
+            {
+                throw new InvalidOperationException("Missing prototype physics layer: " + name);
+            }
             return layer;
         }
     }

@@ -32,19 +32,25 @@ public class PlayerMovement : NetworkBehaviour
     protected override void OnSpawned(bool asServer)
     {
         if (!asServer)
+        {
             SetLocalControls(isOwner);
+        }
     }
 
     protected override void OnOwnerChanged(PlayerID? oldOwner, PlayerID? newOwner, bool asServer)
     {
         if (!asServer)
+        {
             SetLocalControls(isOwner);
+        }
     }
 
     protected override void OnDespawned(bool asServer)
     {
         if (!asServer)
+        {
             SetLocalControls(false);
+        }
     }
 
     private void SetLocalControls(bool localOwner)
@@ -54,7 +60,9 @@ public class PlayerMovement : NetworkBehaviour
         {
             playerCamera.enabled = localOwner;
             if (playerCamera.TryGetComponent<AudioListener>(out var listener))
+            {
                 listener.enabled = localOwner;
+            }
         }
 
         if (localOwner)
@@ -66,7 +74,10 @@ public class PlayerMovement : NetworkBehaviour
 
     void Update()
     {
-        if (!isOwner) return;
+        if (!isOwner)
+        {
+            return;
+        }
         Vector3 forward = transform.TransformDirection(Vector3.forward);
         Vector3 right = transform.TransformDirection(Vector3.right);
 

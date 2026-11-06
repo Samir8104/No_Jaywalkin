@@ -22,12 +22,18 @@ namespace NoJaywalking.Vehicles
 
         private void LateUpdate()
         {
-            if (target) Follow(target.transform, target.Body, target.Speed, false, 0, Time.deltaTime);
+            if (target)
+            {
+                Follow(target.transform, target.Body, target.Speed, false, 0, Time.deltaTime);
+            }
         }
 
         public void Follow(Transform anchor, Rigidbody ownBody, float speed, bool boosting, int generation, float dt)
         {
-            if (!anchor) return;
+            if (!anchor)
+            {
+                return;
+            }
             dt = Mathf.Clamp(dt, 0, .05f);
             var position = anchor.position;
             var forward = Vector3.ProjectOnPlane(anchor.forward, Vector3.up);
@@ -71,8 +77,14 @@ namespace NoJaywalking.Vehicles
             for (var i = 0; i < count; i++)
             {
                 var hit = _hits[i];
-                if ((ownBody && hit.rigidbody == ownBody) || hit.transform.IsChildOf(anchor)) continue;
-                if (hit.collider.GetComponentInParent<NoJaywalking.Prototype.BlockRagdoll>()) continue;
+                if ((ownBody && hit.rigidbody == ownBody) || hit.transform.IsChildOf(anchor))
+                {
+                    continue;
+                }
+                if (hit.collider.GetComponentInParent<NoJaywalking.Prototype.BlockRagdoll>())
+                {
+                    continue;
+                }
                 length = Mathf.Min(length, Mathf.Max(.4f, hit.distance - .12f));
             }
             return length;

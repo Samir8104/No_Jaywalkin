@@ -8,7 +8,10 @@ public class GameStarter : MonoBehaviour
 
     public void LoadGameScene()
     {
-        if (!networkManager.isServer) return;
+        if (!networkManager.isServer)
+        {
+            return;
+        }
         var settings = new PurrSceneSettings
         {
             isPublic = true,

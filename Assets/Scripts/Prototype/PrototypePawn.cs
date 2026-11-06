@@ -1,4 +1,5 @@
 using NoJaywalking.Vehicles;
+using TMPro;
 using UnityEngine;
 
 namespace NoJaywalking.Prototype
@@ -30,6 +31,7 @@ namespace NoJaywalking.Prototype
         private Renderer[] _bodyRenderers;
         private readonly Vector3[] _wheelPositions = new Vector3[4];
         private readonly Quaternion[] _wheelRotations = new Quaternion[4];
+        public TextMeshProUGUI usernameText; 
 
         public void Initialize(PrototypeMatch match, bool authority, GameObject carPrefab)
         {
@@ -42,16 +44,26 @@ namespace NoJaywalking.Prototype
             car.name = "Driver car";
             car.localImpactEffects = false;
             car.SetSimulationEnabled(authority);
-            if (!authority) car.Body.interpolation = RigidbodyInterpolation.None;
+            if (!authority)
+            {
+                car.Body.interpolation = RigidbodyInterpolation.None;
+            }
             car.Impact += impact =>
             {
-                if (!Authority || !State.alive || State.role != PlayerRole.Driver) return;
+                if (!Authority || !State.alive || State.role != PlayerRole.Driver)
+                {
+                    return;
+                }
                 _match.ReportImpact(this, impact);
                 var victim = impact.Target.GetComponentInParent<PrototypePawn>();
-                if (victim) _match.TryKnockout(this, victim, impact.Speed, impact.Point);
+                if (victim)
+                {
+                    _match.TryKnockout(this, victim, impact.Speed, impact.Point);
+                }
             };
             character.enabled = false;
             car.gameObject.SetActive(false);
+
         }
 
         public void BeginRound(int round, int half, PlayerRole role, Vector3 position, Quaternion rotation)
@@ -68,6 +80,7 @@ namespace NoJaywalking.Prototype
             State.velocity = Vector3.zero;
             State.knockoutVelocity = Vector3.zero;
             State.knockoutPoint = Vector3.zero;
+            
             Ragdoll = null;
             KnockoutTime = float.NegativeInfinity;
             Input = default;
@@ -84,14 +97,22 @@ namespace NoJaywalking.Prototype
         private void SetPresentation(bool alive)
         {
             var driver = State.role == PlayerRole.Driver;
+            usernameText.text = State.playerName;
+
             model.gameObject.SetActive(!driver && alive);
             character.enabled = Authority && !driver && alive;
             car.gameObject.SetActive(driver && State.active);
             var material = State.team == 0 ? redMaterial : blueMaterial;
             foreach (var renderer in _bodyRenderers)
-                if (renderer.gameObject.name != "Face") renderer.sharedMaterial = material;
+                if (renderer.gameObject.name != "Face")
+                {
+                    renderer.sharedMaterial = material;
+                }
             foreach (var renderer in car.GetComponentsInChildren<Renderer>())
-                if (renderer.gameObject.name is "Body" or "Roof" or "Door pillar") renderer.sharedMaterial = material;
+                if (renderer.gameObject.name is "Body" or "Roof" or "Door pillar")
+                {
+                    renderer.sharedMaterial = material;
+                }
         }
 
         public void Teleport(Vector3 position, Quaternion rotation)
@@ -114,7 +135,10 @@ namespace NoJaywalking.Prototype
 
         public void Simulate(float dt, bool playing)
         {
-            if (!Authority || !State.active) return;
+            if (!Authority || !State.active)
+            {
+                return;
+            }
             if (State.role == PlayerRole.Driver)
             {
                 var command = playing && State.alive ? Input : default;
@@ -122,7 +146,10 @@ namespace NoJaywalking.Prototype
                 var boosting = playing && command.boost && command.vertical > 0 && State.boostFuel > 0 && car.GroundedWheels >= 2;
                 car.SetBoost(boosting);
                 State.boosting = boosting;
-                if (boosting) State.boostFuel = Mathf.Max(0, State.boostFuel - dt);
+                if (boosting)
+                {
+                    State.boostFuel = Mathf.Max(0, State.boostFuel - dt);
+                }
                 if (playing && command.recover && car.Speed < 4 && Vector3.Dot(car.transform.up, Vector3.up) < 0.45f)
                 {
                     State.recoveryProgress += dt / 1.5f;
@@ -133,7 +160,10 @@ namespace NoJaywalking.Prototype
                         State.boostFuel = Mathf.Max(0, State.boostFuel - 1);
                     }
                 }
-                else State.recoveryProgress = 0;
+                else
+                {
+                    State.recoveryProgress = 0;
+                }
                 transform.SetPositionAndRotation(car.transform.position, car.transform.rotation);
                 State.velocity = car.Body.linearVelocity;
                 LastSpeed = car.Speed;
@@ -143,11 +173,17 @@ namespace NoJaywalking.Prototype
                 var command = playing ? Input : default;
                 transform.rotation = Quaternion.Euler(0, command.yaw, 0);
                 var direction = Vector3.ClampMagnitude(new Vector3(command.horizontal, 0, command.vertical), 1);
-                if (character.isGrounded && VerticalSpeed < 0) VerticalSpeed = -2;
+                if (character.isGrounded && VerticalSpeed < 0)
+                {
+                    VerticalSpeed = -2;
+                }
                 if (command.jumpSequence != LastJump)
                 {
                     LastJump = command.jumpSequence;
-                    if (playing && character.isGrounded) VerticalSpeed = JumpSpeed;
+                    if (playing && character.isGrounded)
+                    {
+                        VerticalSpeed = JumpSpeed;
+                    }
                 }
                 VerticalSpeed -= Gravity * dt;
                 var velocity = transform.TransformDirection(direction) * 6.5f + Vector3.up * VerticalSpeed;
@@ -169,17 +205,24 @@ namespace NoJaywalking.Prototype
                     _wheelPositions[i] = car.transform.InverseTransformPoint(position);
                     _wheelRotations[i] = Quaternion.Inverse(car.transform.rotation) * rotation;
                 }
-                State.wheel0 = _wheelPositions[0]; State.wheel1 = _wheelPositions[1];
-                State.wheel2 = _wheelPositions[2]; State.wheel3 = _wheelPositions[3];
-                State.spin0 = _wheelRotations[0]; State.spin1 = _wheelRotations[1];
-                State.spin2 = _wheelRotations[2]; State.spin3 = _wheelRotations[3];
+                State.wheel0 = _wheelPositions[0];
+                State.wheel1 = _wheelPositions[1];
+                State.wheel2 = _wheelPositions[2];
+                State.wheel3 = _wheelPositions[3];
+                State.spin0 = _wheelRotations[0];
+                State.spin1 = _wheelRotations[1];
+                State.spin2 = _wheelRotations[2];
+                State.spin3 = _wheelRotations[3];
             }
             return State;
         }
 
         public void Receive(PawnFrame frame)
         {
-            if (_hasFrame && frame.tick <= _lastTick) return;
+            if (_hasFrame && frame.tick <= _lastTick)
+            {
+                return;
+            }
             _lastTick = frame.tick;
             var reset = !_hasFrame || frame.round != _lastRound || frame.half != _lastHalf || State.role != frame.role;
             var death = _hasFrame && _wasAlive && !frame.alive && !reset;
@@ -188,7 +231,9 @@ namespace NoJaywalking.Prototype
             _targetPosition = frame.position;
             _targetRotation = frame.rotation;
             if (reset || Vector3.Distance(transform.position, frame.position) > 12)
+            {
                 Teleport(frame.position, frame.rotation);
+            }
             if (death)
             {
                 Teleport(frame.position,frame.rotation);
@@ -202,7 +247,10 @@ namespace NoJaywalking.Prototype
 
         public void Knockout(Vector3 velocity, Vector3? impactPoint = null)
         {
-            if (!State.alive) return;
+            if (!State.alive)
+            {
+                return;
+            }
             State.alive = false;
             State.knockoutPoint = impactPoint ?? transform.position + Vector3.up*.95f;
             State.knockoutVelocity = velocity;
@@ -233,10 +281,14 @@ namespace NoJaywalking.Prototype
                 if (State.role == PlayerRole.Driver)
                 {
                     car.transform.SetPositionAndRotation(transform.position, transform.rotation);
-                    _wheelPositions[0] = State.wheel0; _wheelPositions[1] = State.wheel1;
-                    _wheelPositions[2] = State.wheel2; _wheelPositions[3] = State.wheel3;
-                    _wheelRotations[0] = State.spin0; _wheelRotations[1] = State.spin1;
-                    _wheelRotations[2] = State.spin2; _wheelRotations[3] = State.spin3;
+                    _wheelPositions[0] = State.wheel0;
+                    _wheelPositions[1] = State.wheel1;
+                    _wheelPositions[2] = State.wheel2;
+                    _wheelPositions[3] = State.wheel3;
+                    _wheelRotations[0] = State.spin0;
+                    _wheelRotations[1] = State.spin1;
+                    _wheelRotations[2] = State.spin2;
+                    _wheelRotations[3] = State.spin3;
                     for (var i = 0; i < 4; i++)
                     {
                         car.wheels[i].visual.localPosition = Vector3.Lerp(car.wheels[i].visual.localPosition, _wheelPositions[i], blend);
@@ -254,6 +306,12 @@ namespace NoJaywalking.Prototype
             }
         }
 
-        private void OnDestroy() { if (car) Destroy(car.gameObject); }
+        private void OnDestroy()
+        {
+            if (car)
+            {
+                Destroy(car.gameObject);
+            }
+        }
     }
 }

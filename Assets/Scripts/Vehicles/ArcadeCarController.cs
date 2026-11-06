@@ -102,13 +102,18 @@ namespace NoJaywalking.Vehicles
             SetInput(0, 0, true);
             Body.isKinematic = !value;
             foreach (var wheel in wheels)
-                if (wheel?.collider) wheel.collider.enabled = value;
+                if (wheel?.collider)
+                {
+                    wheel.collider.enabled = value;
+                }
         }
 
         private void FixedUpdate()
         {
             if (!_configured || !SimulationEnabled || Body.isKinematic)
+            {
                 return;
+            }
 
             var speed = ForwardSpeed;
             // Reduce lock early, then keep boosted cars at the same small steering limit.
@@ -122,10 +127,16 @@ namespace NoJaywalking.Vehicles
             var changingDirection = Mathf.Abs(speed) > 0.65f && _throttle * speed < -0.05f;
             var serviceBrake = changingDirection ? Mathf.Max(_brake, Mathf.Abs(_throttle)) : _brake;
             var limit = _throttle >= 0 ? forwardTopSpeed : reverseTopSpeed;
-            if (_boosting && _throttle > 0) limit *= 1.35f;
+            if (_boosting && _throttle > 0)
+            {
+                limit *= 1.35f;
+            }
             var power = Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(speed) / limit, 2));
             var torque = changingDirection || serviceBrake > 0.05f ? 0 : _throttle * motorTorque * power / 4f;
-            if (_boosting && _throttle > 0) torque *= 1.7f;
+            if (_boosting && _throttle > 0)
+            {
+                torque *= 1.7f;
+            }
             var idleBrake = Mathf.Abs(_throttle) < 0.01f ? (Speed < 0.4f ? 450f : rollingResistance) : 0;
 
             GroundedWheels = 0;
@@ -140,7 +151,10 @@ namespace NoJaywalking.Vehicles
                 var friction = wheel.sidewaysFriction;
                 friction.stiffness = _sidewaysGrip[i] * (_handbrake && rear ? handbrakeRearGrip : 1);
                 wheel.sidewaysFriction = friction;
-                if (wheel.isGrounded) GroundedWheels++;
+                if (wheel.isGrounded)
+                {
+                    GroundedWheels++;
+                }
             }
 
             ApplyAntiRoll(wheels[0].collider, wheels[1].collider);
@@ -148,7 +162,10 @@ namespace NoJaywalking.Vehicles
             if (GroundedWheels >= 2)
             {
                 Body.AddForce(-transform.up * (downforce * Speed * Speed), ForceMode.Force);
-                if (_boosting && _throttle > 0) Body.AddForce(transform.forward * (Body.mass * 4.5f));
+                if (_boosting && _throttle > 0)
+                {
+                    Body.AddForce(transform.forward * (Body.mass * 4.5f));
+                }
             }
         }
 
@@ -159,11 +176,18 @@ namespace NoJaywalking.Vehicles
             var leftTravel = leftGrounded ? SuspensionTravel(left, leftHit) : 1f;
             var rightTravel = rightGrounded ? SuspensionTravel(right, rightHit) : 1f;
             var force = (leftTravel - rightTravel) * antiRollForce;
-            if (_boosting) force *= 0.45f;
+            if (_boosting)
+            {
+                force *= 0.45f;
+            }
             if (leftGrounded)
+            {
                 Body.AddForceAtPosition(left.transform.up * -force, left.transform.position);
+            }
             if (rightGrounded)
+            {
                 Body.AddForceAtPosition(right.transform.up * force, right.transform.position);
+            }
         }
 
         private static float SuspensionTravel(WheelCollider wheel, WheelHit hit)
@@ -174,10 +198,16 @@ namespace NoJaywalking.Vehicles
 
         private void LateUpdate()
         {
-            if (!_configured || !SimulationEnabled) return;
+            if (!_configured || !SimulationEnabled)
+            {
+                return;
+            }
             foreach (var wheel in wheels)
             {
-                if (!wheel.visual) continue;
+                if (!wheel.visual)
+                {
+                    continue;
+                }
                 wheel.collider.GetWorldPose(out var position, out var rotation);
                 wheel.visual.SetPositionAndRotation(position, rotation);
             }
@@ -187,7 +217,10 @@ namespace NoJaywalking.Vehicles
         {
             SetInput(0, 0, true);
             _boosting = false;
-            if (!_configured) return;
+            if (!_configured)
+            {
+                return;
+            }
             foreach (var wheel in wheels)
             {
                 wheel.collider.motorTorque = 0;
@@ -198,7 +231,10 @@ namespace NoJaywalking.Vehicles
         private void OnCollisionEnter(Collision collision)
         {
             if (!SimulationEnabled || collision.contactCount == 0 ||
-                collision.relativeVelocity.magnitude < minimumImpactSpeed) return;
+                collision.relativeVelocity.magnitude < minimumImpactSpeed)
+            {
+                return;
+            }
 
             var contact = collision.GetContact(0);
             var impact = new VehicleImpact(this, collision.collider, contact.point, contact.normal,
@@ -213,7 +249,9 @@ namespace NoJaywalking.Vehicles
             // No teams, damage, or ragdoll policy is baked into the driving controller.
             foreach (var behaviour in collision.collider.GetComponentsInParent<MonoBehaviour>())
                 if (behaviour is IVehicleImpactReceiver receiver)
+                {
                     receiver.OnVehicleImpact(impact);
+                }
         }
     }
 }

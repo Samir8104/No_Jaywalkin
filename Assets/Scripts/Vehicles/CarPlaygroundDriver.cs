@@ -19,7 +19,10 @@ namespace NoJaywalking.Vehicles
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) _paused = !_paused;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                _paused = !_paused;
+            }
             if (_paused)
             {
                 car.SetInput(0, 0, true, 1);
@@ -28,7 +31,9 @@ namespace NoJaywalking.Vehicles
             car.SetInput(Input.GetAxisRaw("Vertical"), Input.GetAxisRaw("Horizontal"),
                 Input.GetKey(KeyCode.Space), Input.GetKey(KeyCode.LeftShift) ? 1 : 0);
             if (Input.GetKeyDown(KeyCode.R) || car.transform.position.y < -15f)
+            {
                 ResetCar();
+            }
         }
 
         public void ResetCar()
@@ -44,17 +49,27 @@ namespace NoJaywalking.Vehicles
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused && car) { _paused = true; car.SetInput(0, 0, true, 1); }
+            if (!focused && car)
+            {
+                _paused = true;
+                car.SetInput(0, 0, true, 1);
+            }
         }
 
         private void OnDisable()
         {
-            if (car) car.SetInput(0, 0, true);
+            if (car)
+            {
+                car.SetInput(0, 0, true);
+            }
         }
 
         private void OnGUI()
         {
-            if (!car) return;
+            if (!car)
+            {
+                return;
+            }
             _titleStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold };
             _bodyStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true };
             var scale = Mathf.Clamp(Screen.height / 900f, 0.8f, 1.5f);

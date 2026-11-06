@@ -9,8 +9,14 @@ namespace NoJaywalking.Vehicles
 
         public static void Spawn(Vector3 position, Vector3 normal, float speed)
         {
-            if (!_material) _material = Resources.Load<Material>("VehicleImpactParticles");
-            if (!_material) return;
+            if (!_material)
+            {
+                _material = Resources.Load<Material>("VehicleImpactParticles");
+            }
+            if (!_material)
+            {
+                return;
+            }
             var root = new GameObject("Vehicle impact burst");
             root.transform.position = position + normal * .06f;
             var strength = Mathf.Clamp01(speed / 22);

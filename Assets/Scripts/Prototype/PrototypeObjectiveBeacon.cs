@@ -38,7 +38,10 @@ namespace NoJaywalking.Prototype
 
         private void Update()
         {
-            if (!_match || !_lamp) return;
+            if (!_match || !_lamp)
+            {
+                return;
+            }
             // Use the replicated half clock so peers see the same flashing phase.
             var clock = _match.Frame.roundDuration - _match.Frame.secondsLeft;
             Lit = Mathf.Repeat(clock, 1.2f) < .45f;
@@ -46,7 +49,10 @@ namespace NoJaywalking.Prototype
             _lampProperties.SetColor("_EmissionColor", Lit ? new Color(3, .035f, .02f) : Color.black);
             _lamp.SetPropertyBlock(_lampProperties);
             _light.intensity = Lit ? 2.5f : 0;
-            if (!_button) return;
+            if (!_button)
+            {
+                return;
+            }
             var available = _match.ObjectivesUnlocked && _match.ObjectiveCooldown(_index) <= 0;
             _buttonProperties.SetColor("_BaseColor", available ? new Color(.24f, .8f, .38f) : new Color(.55f, .13f, .12f));
             _button.SetPropertyBlock(_buttonProperties);

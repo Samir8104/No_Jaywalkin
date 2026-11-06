@@ -16,7 +16,21 @@ namespace NoJaywalking.Prototype
         private static bool _enabled = true;
         private static readonly Texture2D[] _icons = new Texture2D[4];
         public enum IconKind { Person, Car }
-        public static bool Enabled { get => _capture != null ? _enabled : GUI.enabled; set { if (_capture != null) _enabled = value; else GUI.enabled = value; } }
+        public static bool Enabled
+        {
+            get => _capture != null ? _enabled : GUI.enabled;
+            set
+            {
+                if (_capture != null)
+                {
+                    _enabled = value;
+                }
+                else
+                {
+                    GUI.enabled = value;
+                }
+            }
+        }
         public static Font UiFont => _font ? _font : _font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" },18);
         public static Font NumberFont => _numberFont ? _numberFont : _numberFont = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Arial Narrow", "Arial" },32);
 
@@ -53,7 +67,11 @@ namespace NoJaywalking.Prototype
 
         public static void Box(Rect rect, Color color)
         {
-            if (_capture != null) { _capture.Add(new DrawItem { rect = rect, color = color }); return; }
+            if (_capture != null)
+            {
+                _capture.Add(new DrawItem { rect = rect, color = color });
+                return;
+            }
             if (_card == null)
             {
                 var texture = new Texture2D(32,32,TextureFormat.RGBA32,false) { hideFlags = HideFlags.HideAndDontSave };
@@ -75,22 +93,36 @@ namespace NoJaywalking.Prototype
             TextAnchor alignment = TextAnchor.UpperLeft, Font font = null)
         {
             text = text?.Replace('\u2014',' ').Replace(';',',');
-            if (_capture != null) { _capture.Add(new DrawItem { rect = rect, text = text, color = color ?? Paper, size = size, bold = bold, alignment = alignment, font = font }); return; }
+            if (_capture != null)
+            {
+                _capture.Add(new DrawItem { rect = rect, text = text, color = color ?? Paper, size = size, bold = bold, alignment = alignment, font = font });
+                return;
+            }
             GUI.Label(rect,text,Text(size,color ?? Paper,bold,alignment,font));
         }
 
         public static bool Button(Rect rect, string text, Color? color = null)
         {
             Box(rect, color ?? new Color(.19f,.23f,.29f));
-            if (_capture != null) { Label(rect,text,17,Paper,false,TextAnchor.MiddleCenter); return false; }
-            if (GUI.enabled && rect.Contains(Event.current.mousePosition)) Box(rect, new Color(1,1,1,.08f));
+            if (_capture != null)
+            {
+                Label(rect,text,17,Paper,false,TextAnchor.MiddleCenter);
+                return false;
+            }
+            if (GUI.enabled && rect.Contains(Event.current.mousePosition))
+            {
+                Box(rect, new Color(1,1,1,.08f));
+            }
             return GUI.Button(rect, text, Text(17, Paper, false, TextAnchor.MiddleCenter));
         }
 
         public static void Progress(Rect rect, float amount, Color color)
         {
             Fill(rect, new Color(1,1,1,.18f));
-            if (amount > 0) Fill(new Rect(rect.x,rect.y,rect.width*Mathf.Clamp01(amount),rect.height),color);
+            if (amount > 0)
+            {
+                Fill(new Rect(rect.x,rect.y,rect.width*Mathf.Clamp01(amount),rect.height),color);
+            }
         }
 
         // Thin bars must not inherit the panel's 12-pixel sliced borders.
@@ -99,7 +131,10 @@ namespace NoJaywalking.Prototype
         public static void Icon(Rect rect, IconKind kind, Color color, bool filled = true)
         {
             var index = (int)kind * 2 + (filled ? 0 : 1);
-            if (!_icons[index]) _icons[index] = MakeIcon(kind, filled);
+            if (!_icons[index])
+            {
+                _icons[index] = MakeIcon(kind, filled);
+            }
             Image(rect, _icons[index], color);
         }
 
@@ -132,9 +167,11 @@ namespace NoJaywalking.Prototype
             bool Inside(float x, float y)
             {
                 if (kind == IconKind.Person)
+                {
                     return Circle(x,y,.5f,.17f,.11f) || Segment(x,y,.5f,.36f,.5f,.59f,.105f) ||
                         Segment(x,y,.40f,.36f,.25f,.58f,.055f) || Segment(x,y,.60f,.36f,.75f,.58f,.055f) ||
                         Segment(x,y,.44f,.58f,.35f,.88f,.064f) || Segment(x,y,.56f,.58f,.65f,.88f,.064f);
+                }
                 var body = x > .12f && x < .88f && y > .43f && y < .76f;
                 var roof = y > .2f && y <= .43f && Mathf.Abs(x-.5f) < .22f + (y-.2f)*.5f;
                 var wheels = y > .70f && y < .88f && ((x > .16f && x < .31f) || (x > .69f && x < .84f));
@@ -156,7 +193,10 @@ namespace NoJaywalking.Prototype
                         inside = !Inside(px-stroke,py) || !Inside(px+stroke,py) ||
                             !Inside(px,py-stroke) || !Inside(px,py+stroke);
                     }
-                    if (inside) coverage += .25f;
+                    if (inside)
+                    {
+                        coverage += .25f;
+                    }
                 }
                 texture.SetPixel(x,y,new Color(1,1,1,coverage));
             }
@@ -177,7 +217,10 @@ namespace NoJaywalking.Prototype
 
         public static Matrix4x4 Begin()
         {
-            if (_capture != null) return Matrix4x4.identity;
+            if (_capture != null)
+            {
+                return Matrix4x4.identity;
+            }
             var previous = GUI.matrix;
             var scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) / 2, (Screen.height - 720 * scale) / 2, 0),
@@ -185,6 +228,12 @@ namespace NoJaywalking.Prototype
             return previous;
         }
 
-        public static void End(Matrix4x4 previous) { if (_capture == null) GUI.matrix = previous; }
+        public static void End(Matrix4x4 previous)
+        {
+            if (_capture == null)
+            {
+                GUI.matrix = previous;
+            }
+        }
     }
 }

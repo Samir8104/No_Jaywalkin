@@ -20,7 +20,10 @@ public static class LobbySampleMenuBuilder
         var previous = SceneManager.GetActiveScene();
         var scene = SceneManager.GetSceneByPath(ScenePath);
         var opened = !scene.isLoaded;
-        if (opened) scene = EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
+        if (opened)
+        {
+            scene = EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
+        }
         try
         {
             SceneManager.SetActiveScene(scene);
@@ -30,7 +33,10 @@ public static class LobbySampleMenuBuilder
             var views = Find<ViewManager>();
             var main = Find<MainMenuView>().transform;
             var menu = manager.GetComponent<LobbySampleMenu>();
-            if (!menu) menu = manager.gameObject.AddComponent<LobbySampleMenu>();
+            if (!menu)
+            {
+                menu = manager.gameObject.AddComponent<LobbySampleMenu>();
+            }
             menu.lobbyManager = manager;
             menu.views = views;
             var settings = new SerializedObject(views);
@@ -74,7 +80,10 @@ public static class LobbySampleMenuBuilder
         finally
         {
             SceneManager.SetActiveScene(previous);
-            if (opened) EditorSceneManager.CloseScene(scene,true);
+            if (opened)
+            {
+                EditorSceneManager.CloseScene(scene,true);
+            }
         }
     }
 

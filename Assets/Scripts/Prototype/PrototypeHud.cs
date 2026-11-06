@@ -24,17 +24,27 @@ namespace NoJaywalking.Prototype
             // The host samples live physics after simulation instead of a previous pawn snapshot.
             SpeedMph = pawn && pawn.State.role == PlayerRole.Driver
                 ? (pawn.Authority && pawn.car ? pawn.car.Speed : pawn.State.velocity.magnitude) * PrototypeSpeedometer.MetresPerSecondToMph : 0;
-            if (_speedPawn != pawn || !pawn || pawn.State.role != PlayerRole.Driver) _needleMph = SpeedMph;
+            if (_speedPawn != pawn || !pawn || pawn.State.role != PlayerRole.Driver)
+            {
+                _needleMph = SpeedMph;
+            }
             _speedPawn = pawn;
             _needleMph = Mathf.Lerp(_needleMph,SpeedMph,1-Mathf.Exp(-12*Time.unscaledDeltaTime));
-            if (!match || match.Frame.notice == _notice) return;
+            if (!match || match.Frame.notice == _notice)
+            {
+                return;
+            }
             _notice = match.Frame.notice;
             _noticeUntil = Time.unscaledTime + 3;
         }
 
         private void TrackScoreGains()
         {
-            if (!match) { _scoreMatch = null; return; }
+            if (!match)
+            {
+                _scoreMatch = null;
+                return;
+            }
             var frame = match.Frame;
             // Establish a baseline on join; a reset/rematch clears old celebrations.
             if (_scoreMatch != match || frame.redScore < _redScore || frame.blueScore < _blueScore)
@@ -53,7 +63,10 @@ namespace NoJaywalking.Prototype
 
         private void ShowScoreGain(int team,int points)
         {
-            if (points <= 0) return;
+            if (points <= 0)
+            {
+                return;
+            }
             _scoreGains[team] = points;
             _scoreGainStarted[team] = Time.unscaledTime;
         }
@@ -61,7 +74,10 @@ namespace NoJaywalking.Prototype
         private void OnGUI() => DrawUi();
         public void DrawUi()
         {
-            if (!match) return;
+            if (!match)
+            {
+                return;
+            }
             var previous = PrototypeGui.Begin();
             var frame = match.Frame;
             var pawn = match.LocalPawn;
@@ -76,7 +92,9 @@ namespace NoJaywalking.Prototype
                     PrototypeSpeedometer.Draw(new Rect(1092,494,164,164),SpeedMph,
                         _needleMph,pawn.State.boostFuel/4,MatchRules.TeamColor(pawn.State.team));
                     if (Vector3.Dot(pawn.car.transform.up,Vector3.up) < .45f)
+                    {
                         Prompt("Hold R to reset",pawn.State.recoveryProgress,MatchRules.TeamColor(pawn.State.team));
+                    }
                 }
                 else if (pawn.State.alive && frame.phase == MatchPhase.Playing)
                 {
@@ -85,9 +103,18 @@ namespace NoJaywalking.Prototype
                     if (objective >= 0)
                     {
                         var cooldown = match.ObjectiveCooldown(objective);
-                        if (!match.ObjectivesUnlocked) Prompt("Payphones locked",-1,PrototypeGui.Muted);
-                        else if (cooldown > 0) Prompt("Payphone recharging",-1,PrototypeGui.Muted);
-                        else if (objective != 3) Prompt("Hold E to use payphone",pawn.State.objectiveProgress,MatchRules.TeamColor(pawn.State.team));
+                        if (!match.ObjectivesUnlocked)
+                        {
+                            Prompt("Payphones locked",-1,PrototypeGui.Muted);
+                        }
+                        else if (cooldown > 0)
+                        {
+                            Prompt("Payphone recharging",-1,PrototypeGui.Muted);
+                        }
+                        else if (objective != 3)
+                        {
+                            Prompt("Hold E to use payphone",pawn.State.objectiveProgress,MatchRules.TeamColor(pawn.State.team));
+                        }
                         else
                         {
                             Prompt("Press E on green",-1,PrototypeGui.Paper);
@@ -99,22 +126,37 @@ namespace NoJaywalking.Prototype
                     }
                 }
                 if (!pawn.State.alive && frame.phase == MatchPhase.Playing)
+                {
                     Prompt(match.ShowingDeathView ? "Eliminated" : "Spectating  ·  Tab to change player",-1,PrototypeGui.Paper);
+                }
             }
             if (frame.phase == MatchPhase.Playing && Time.unscaledTime < _noticeUntil && !string.IsNullOrEmpty(_notice))
             {
                 PrototypeGui.Label(new Rect(450,78,380,24),_notice,13,null,false,TextAnchor.MiddleCenter);
             }
-            if (frame.phase == MatchPhase.Waiting) Panel("Waiting for players","The match starts with two players.");
+            if (frame.phase == MatchPhase.Waiting)
+            {
+                Panel("Waiting for players","The match starts with two players.");
+            }
             else if (frame.phase == MatchPhase.Countdown)
+            {
                 PrototypeGui.Label(new Rect(440,275,400,112),Mathf.CeilToInt(Mathf.Max(0,frame.secondsLeft)).ToString(),80,null,true,TextAnchor.MiddleCenter);
+            }
             else if (frame.phase == MatchPhase.RoundOver && !match.ShowingDeathView)
+            {
                 Winner(frame.half == MatchRules.Halves ? frame.roundWinner : frame.halfWinner);
+            }
             else if (frame.phase == MatchPhase.Finished)
             {
                 Winner(frame.redScore == frame.blueScore ? -1 : frame.redScore > frame.blueScore ? 0 : 1);
-                if (match.Authority && PrototypeGui.Button(new Rect(492,397,296,42),"Play again")) match.Rematch();
-                if (PrototypeGui.Button(new Rect(492,450,296,42),"Main menu")) PrototypeSession.ReturnToMenu();
+                if (match.Authority && PrototypeGui.Button(new Rect(492,397,296,42),"Play again"))
+                {
+                    match.Rematch();
+                }
+                if (PrototypeGui.Button(new Rect(492,450,296,42),"Main menu"))
+                {
+                    PrototypeSession.ReturnToMenu();
+                }
             }
             if (match.Paused)
             {
@@ -123,7 +165,10 @@ namespace NoJaywalking.Prototype
                 PrototypeGui.Label(new Rect(489,393,302,100),pawn && pawn.State.role == PlayerRole.Driver
                     ? "WASD  Drive\nSpace  Handbrake\nShift  Boost\nHold R  Reset when flipped"
                     : "WASD  Walk\nMouse  Look\nSpace  Jump\nE  Payphone objectives",16,PrototypeGui.Muted);
-                if (PrototypeGui.Button(new Rect(492,535,296,42),"Leave match")) PrototypeSession.ReturnToMenu();
+                if (PrototypeGui.Button(new Rect(492,535,296,42),"Leave match"))
+                {
+                    PrototypeSession.ReturnToMenu();
+                }
             }
             PrototypeGui.End(previous);
         }
@@ -151,14 +196,26 @@ namespace NoJaywalking.Prototype
             PrototypeGui.Label(new Rect(x+22,25,36,19),MatchRules.TeamName(team).ToUpperInvariant(),11,PrototypeGui.Paper,false,TextAnchor.MiddleLeft);
             PrototypeGui.Label(new Rect(x+60,19,40,38),score.ToString(),32,color,false,TextAnchor.MiddleCenter,PrototypeGui.NumberFont);
             DrawScoreGain(team,x,color);
-            if (role != PlayerRole.Pedestrian) return;
+            if (role != PlayerRole.Pedestrian)
+            {
+                return;
+            }
             var count = 0;
-            foreach (var pawn in match.Pawns) if (pawn && pawn.State.active && pawn.State.team == team) count++;
+            foreach (var pawn in match.Pawns)
+            {
+                if (pawn && pawn.State.active && pawn.State.team == team)
+                {
+                    count++;
+                }
+            }
             // Keep survivor icons under the team name, leaving room below its score.
             var left = x + (56-count*13)/2;
             foreach (var pawn in match.Pawns)
             {
-                if (!pawn || !pawn.State.active || pawn.State.team != team) continue;
+                if (!pawn || !pawn.State.active || pawn.State.team != team)
+                {
+                    continue;
+                }
                 PrototypeGui.Icon(new Rect(left,53,12,18),PrototypeGui.IconKind.Person,
                     pawn.State.alive ? color : new Color(color.r,color.g,color.b,.75f),pawn.State.alive);
                 left += 13;
@@ -168,7 +225,10 @@ namespace NoJaywalking.Prototype
         private void DrawScoreGain(int team,float x,Color color)
         {
             var elapsed = Time.unscaledTime - _scoreGainStarted[team];
-            if (_scoreGains[team] <= 0 || elapsed >= ScoreGainDuration) return;
+            if (_scoreGains[team] <= 0 || elapsed >= ScoreGainDuration)
+            {
+                return;
+            }
             var progress = Mathf.Clamp01(elapsed / ScoreGainDuration);
             var rise = 1-Mathf.Pow(1-progress,3);
             var pop = Mathf.Sin(Mathf.Clamp01(elapsed/.3f)*Mathf.PI);
@@ -194,7 +254,10 @@ namespace NoJaywalking.Prototype
         {
             PrototypeGui.Fill(new Rect(505,640,270,32),new Color(.045f,.055f,.07f,.78f));
             PrototypeGui.Label(new Rect(519,645,242,22),text,14,null,false,TextAnchor.MiddleCenter);
-            if (progress >= 0) PrototypeGui.Progress(new Rect(532,670,216,2),progress,color);
+            if (progress >= 0)
+            {
+                PrototypeGui.Progress(new Rect(532,670,216,2),progress,color);
+            }
         }
     }
 }

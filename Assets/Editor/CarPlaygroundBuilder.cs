@@ -111,8 +111,15 @@ public static class CarPlaygroundBuilder
             var groundPhysics = new PhysicsMaterial("Driving pad grip") { dynamicFriction = 0.65f, staticFriction = 0.7f, bounciness = 0 };
             var physicsPath = ArtPath + "/Road.physicMaterial";
             var existingPhysics = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(physicsPath);
-            if (existingPhysics) Object.DestroyImmediate(groundPhysics);
-            else { AssetDatabase.CreateAsset(groundPhysics, physicsPath); existingPhysics = groundPhysics; }
+            if (existingPhysics)
+            {
+                Object.DestroyImmediate(groundPhysics);
+            }
+            else
+            {
+                AssetDatabase.CreateAsset(groundPhysics, physicsPath);
+                existingPhysics = groundPhysics;
+            }
             ground.GetComponent<Collider>().sharedMaterial = existingPhysics;
             for (var z = -40; z < 120; z += 10)
             {
@@ -181,7 +188,10 @@ public static class CarPlaygroundBuilder
     [MenuItem("Tools/No Jaywalking/Build Car Playground")]
     public static void BuildPlayground()
     {
-        if (!File.Exists(ScenePath)) CreatePlayground();
+        if (!File.Exists(ScenePath))
+        {
+            CreatePlayground();
+        }
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { ScenePath },
@@ -190,7 +200,9 @@ public static class CarPlaygroundBuilder
             options = BuildOptions.Development
         });
         if (report.summary.result != BuildResult.Succeeded)
+        {
             throw new System.Exception("Car playground build failed: " + report.summary.result);
+        }
         Debug.Log("CAR_PLAYGROUND_BUILD_PASS");
     }
 
@@ -210,7 +222,10 @@ public static class CarPlaygroundBuilder
 
     private static void ConfigureHeadlightMaterial(Material material)
     {
-        if (!material) throw new FileNotFoundException("Headlight lens material is missing.");
+        if (!material)
+        {
+            throw new FileNotFoundException("Headlight lens material is missing.");
+        }
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor",new Color(1,.92f,.78f)*2);
         EditorUtility.SetDirty(material);

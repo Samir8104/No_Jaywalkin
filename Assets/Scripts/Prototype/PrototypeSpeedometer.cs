@@ -10,8 +10,14 @@ namespace NoJaywalking.Prototype
 
         public static void Draw(Rect rect,float mph,float needleMph,float boost,Color accent)
         {
-            if (!_face) _face = MakeTexture(false);
-            if (!_needle) _needle = MakeTexture(true);
+            if (!_face)
+            {
+                _face = MakeTexture(false);
+            }
+            if (!_needle)
+            {
+                _needle = MakeTexture(true);
+            }
             PrototypeGui.Image(rect,_face,Color.white);
             var center = rect.center;
             for (var speed = 0; speed <= 100; speed += 20)
