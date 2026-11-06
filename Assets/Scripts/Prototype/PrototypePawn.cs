@@ -94,7 +94,7 @@ namespace NoJaywalking.Prototype
             _lastHalf = half;
         }
 
-        private void SetPresentation(bool alive)
+        private void SetPresentation(bool alive) 
         {
             var driver = State.role == PlayerRole.Driver;
             usernameText.text = State.playerName;
@@ -108,10 +108,9 @@ namespace NoJaywalking.Prototype
                 {
                     renderer.sharedMaterial = material;
                 }
-            foreach (var renderer in car.GetComponentsInChildren<Renderer>())
-                if (renderer.gameObject.name is "Body" or "Roof" or "Door pillar")
-                {
-                    renderer.sharedMaterial = material;
+            foreach (var renderer in car.GetComponentsInChildren<Renderer>()) {
+                Material[] mats = renderer.materials;
+                mats[0].color = material.color; // Assign the car paint to the corresponding team color
                 }
         }
 

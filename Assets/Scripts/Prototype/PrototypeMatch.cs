@@ -90,7 +90,7 @@ namespace NoJaywalking.Prototype
                 roundSeconds = 22;
                 countdownSeconds = 0.6f;
             }
-            for (var i = 0; i < objectives.Length; i++)
+            for (var i = 0; i < objectives.Length; i++) // prep the objectvies 
                 if (objectives[i])
                 {
                     (objectives[i].GetComponent<PrototypeObjectiveBeacon>() ??
@@ -102,12 +102,12 @@ namespace NoJaywalking.Prototype
         {
             if (asServer)
             {
-                _authority = true;
+                _authority = true; // allows the host to run the match simulation
                 networkManager.onPlayerLeft += PlayerLeft;
             }
             else
             {
-                StartCoroutine(RegisterWhenReady());
+                StartCoroutine(RegisterWhenReady());// Assigns a player slot to client when ready
             }
         }
 
@@ -120,7 +120,7 @@ namespace NoJaywalking.Prototype
             }
         }
 
-        protected override void OnDespawned(bool asServer)
+        protected override void OnDespawned(bool asServer) // runs when the session is shut down
         {
             if (asServer && networkManager)
             {
@@ -128,7 +128,7 @@ namespace NoJaywalking.Prototype
             }
         }
 
-        public void StartPractice()
+        public void StartPractice() // BOT MATCHESSSSS
         {
             _authority = true;
             LocalSlot = 0;
@@ -142,6 +142,7 @@ namespace NoJaywalking.Prototype
         [ServerRpc(requireOwnership: false)]
         private void RegisterServer(string playerName, RPCInfo info = default)
         {
+            //Checks whether the network ID has an assigned pawn... this prevents a player from having 2 bodies
             if (_slots.TryGetValue(info.sender, out var existing))
             {
                 AssignSlot(info.sender, existing);
@@ -168,7 +169,8 @@ namespace NoJaywalking.Prototype
             {
                 BeginHalf(1, 1);
             }
-            BroadcastAll();
+            BroadcastAll(); // shares a snapshot of the games values at that moment
+            // so like if a team has X amount of points, how much time is left, etc.
         }
 
         [TargetRpc]
@@ -178,13 +180,13 @@ namespace NoJaywalking.Prototype
         {
             var pawn = Instantiate(pedestrianPrefab).GetComponent<PrototypePawn>();
             pawn.name = playerName;
-            pawn.Initialize(this, _authority, carPrefab);
+            pawn.Initialize(this, _authority, carPrefab); // calls the pawns initialize function to set it up
             pawn.State = new PawnFrame { slot = slot, active = true, team = team, playerName = playerName, bot = bot, objective = -1 };
             Pawns[slot] = pawn;
-            var role = Frame.round > 0 ? MatchRules.Role(team, Frame.half) : PlayerRole.Pedestrian;
-            var pose = _authority ? PickSpawn(pawn, role) : new Pose(Vector3.zero, Quaternion.identity);
+            var role = Frame.round > 0 ? MatchRules.Role(team, Frame.half) : PlayerRole.Pedestrian; // Assign the role of pedestrian or driver to the player, defaults to pedestrian when a round has not started yet.
+            var pose = _authority ? PickSpawn(pawn, role) : new Pose(Vector3.zero, Quaternion.identity); // pick the spawn
             pawn.BeginRound(Frame.round, Frame.half, role, pose.position, pose.rotation);
-            if (Frame.phase is MatchPhase.Playing or MatchPhase.RoundOver)
+            if (Frame.phase is MatchPhase.Playing or MatchPhase.RoundOver) // if SOMEHOW a new player was able to join midround, then dont spawn them in until the next round
             {
                 pawn.State.alive = false;
                 pawn.character.enabled = false;
@@ -215,6 +217,7 @@ namespace NoJaywalking.Prototype
         }
 
         [ObserversRpc]
+        // despawn someone when they leave the game
         private void RemovePawn(int slot)
         {
             if (_authority || slot < 0 || slot >= Pawns.Length)
@@ -266,7 +269,7 @@ namespace NoJaywalking.Prototype
                 _roundBlueStart = frame.blueScore;
             }
             frame.roundWinner = -1;
-            frame.phase = initialCountdown ? MatchPhase.Countdown : MatchPhase.Playing;
+            frame.phase = initialCountdown ? MatchPhase.Countdown : MatchPhase.Playing; // reminder for myself, the ? : basically means, if the condition is true, use the value after the ?
             frame.secondsLeft = initialCountdown ? countdownSeconds : roundSeconds;
             frame.roundDuration = roundSeconds;
             frame.notice = "";
