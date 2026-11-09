@@ -664,7 +664,7 @@ namespace NoJaywalking.Prototype
 
         public float TimingMarker => Mathf.Repeat((Frame.roundDuration - Frame.secondsLeft) * .55f, 1);
 
-        private void UpdateObjective(PrototypePawn pawn, float dt)
+        private void UpdateObjective(PrototypePawn pawn, float dt) // payphone logic
         {
             var index = NearestObjective(pawn.transform.position);
             if (index != pawn.State.objective)
@@ -701,7 +701,14 @@ namespace NoJaywalking.Prototype
             }
             else
             {
-                pawn.State.objectiveProgress = pawn.Input.interact ? pawn.State.objectiveProgress + dt / 3f : 0;
+                if (pawn.Input.horizontal != 0 || pawn.Input.vertical != 0)
+                {
+                    pawn.State.objectiveProgress = 0;
+                    return;
+                }
+                
+                pawn.State.objectiveProgress = pawn.Input.interact ? pawn.State.objectiveProgress + dt / 3f : 0; // if the player is holding E, add progress to the objective, else set it to zero!
+              
                 if (pawn.State.objectiveProgress < 1)
                 {
                     return;
