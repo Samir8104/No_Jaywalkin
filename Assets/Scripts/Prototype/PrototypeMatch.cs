@@ -244,7 +244,7 @@ namespace NoJaywalking.Prototype
             return count;
         }
 
-        private Pose PickSpawn(PrototypePawn pawn, PlayerRole role)
+        private Pose PickSpawn(PrototypePawn pawn, PlayerRole role) // pick a spawn ensuring that cars and ppl are far away from each other
         {
             _spawns.Clear();
             foreach (var other in Pawns)
@@ -268,6 +268,7 @@ namespace NoJaywalking.Prototype
                 _roundRedStart = frame.redScore;
                 _roundBlueStart = frame.blueScore;
             }
+            // this whole block of code just sets the variables for the match frame
             frame.roundWinner = -1;
             frame.phase = initialCountdown ? MatchPhase.Countdown : MatchPhase.Playing; // reminder for myself, the ? : basically means, if the condition is true, use the value after the ?
             frame.secondsLeft = initialCountdown ? countdownSeconds : roundSeconds;
@@ -294,7 +295,7 @@ namespace NoJaywalking.Prototype
             BroadcastAll();
         }
 
-        public void Rematch()
+        public void Rematch() // TODO: Change teams every rematch
         {
             if (!_authority || Frame.phase != MatchPhase.Finished)
             {
@@ -556,6 +557,7 @@ namespace NoJaywalking.Prototype
                 return;
             }
             _nextImpactEffects[driver.State.slot] = Time.time + .15f;
+            // play the particle effects for when a car hits something
             if (PrototypeSession.Practice)
             {
                 PlayImpact(impact.Point, impact.Normal, impact.Speed);
