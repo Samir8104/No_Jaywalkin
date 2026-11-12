@@ -135,12 +135,12 @@ namespace NoJaywalking.Vehicles
             if(serviceBrake <= 0)
             {
                 brakeLight.EnableKeyword("_EMISSION");
-                brakeLight.SetColor("_EmissionColor", Color.red);
+                brakeLight.SetColor("_EmissionColor", Color.black);
             } 
             else
             {
                 brakeLight.EnableKeyword("_EMISSION");
-                brakeLight.SetColor("_EmissionColor", Color.black);
+                brakeLight.SetColor("_EmissionColor", Color.red);
             }
                 var limit = _throttle >= 0 ? forwardTopSpeed : reverseTopSpeed;
             if (_boosting && _throttle > 0)
