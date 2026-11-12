@@ -106,6 +106,12 @@ namespace NoJaywalking.Prototype
             foreach (var renderer in _bodyRenderers)
                 if (renderer.gameObject.name != "Face")
                 {
+                    Outline outline = renderer.gameObject.GetComponent<Outline>();
+                    outline.enabled = true;
+                    // the outline colors needs to be another color so I assign it manually here 
+
+                    outline.OutlineColor = new Color32(0, 0, 0, 255);
+         
                     renderer.sharedMaterial = material;
                 }
             foreach (var renderer in car.GetComponentsInChildren<Renderer>()) {

@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2576576912059111875}
   - component: {fileID: 5596323101185773101}
   - component: {fileID: 1416759600844233582}
+  - component: {fileID: 3659388968406433990}
   m_Layer: 0
   m_Name: Head
   m_TagString: Untagged
@@ -90,6 +91,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3659388968406433990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636069485038395692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &772046628814688441
 GameObject:
   m_ObjectHideFlags: 0
@@ -191,6 +210,7 @@ GameObject:
   - component: {fileID: 5439577948112696991}
   - component: {fileID: 7152024402684716680}
   - component: {fileID: 4266053812778840672}
+  - component: {fileID: 1996516373508826346}
   m_Layer: 0
   m_Name: Right arm
   m_TagString: Untagged
@@ -270,6 +290,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1996516373508826346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961093005673812181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &1592294586132747534
 GameObject:
   m_ObjectHideFlags: 0
@@ -383,6 +421,7 @@ GameObject:
   - component: {fileID: 7403867423668825877}
   - component: {fileID: 1211617164077244330}
   - component: {fileID: 3792433664456690325}
+  - component: {fileID: 7853751831054766996}
   m_Layer: 0
   m_Name: Torso
   m_TagString: Untagged
@@ -462,6 +501,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7853751831054766996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3318918317316921765}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &3712671178146316746
 GameObject:
   m_ObjectHideFlags: 0
@@ -473,6 +530,7 @@ GameObject:
   - component: {fileID: 5994922851388498984}
   - component: {fileID: 2815310925031316263}
   - component: {fileID: 54301869416533015}
+  - component: {fileID: 6257285948534800302}
   m_Layer: 0
   m_Name: Right leg
   m_TagString: Untagged
@@ -552,6 +610,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6257285948534800302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3712671178146316746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &4088852947140941518
 GameObject:
   m_ObjectHideFlags: 0
@@ -651,6 +727,7 @@ GameObject:
   - component: {fileID: 3924839669461527603}
   - component: {fileID: 1257695651272341419}
   - component: {fileID: 683460523581762193}
+  - component: {fileID: 876607066458469292}
   m_Layer: 0
   m_Name: Hips
   m_TagString: Untagged
@@ -730,6 +807,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &876607066458469292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5176196121511777987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 0, g: 0.0036036968, b: 1, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &5645057865531682418
 GameObject:
   m_ObjectHideFlags: 0
@@ -968,6 +1063,7 @@ GameObject:
   - component: {fileID: 8335627151013700402}
   - component: {fileID: 8665605332080364837}
   - component: {fileID: 2092253649503650171}
+  - component: {fileID: 3994851031317917071}
   m_Layer: 0
   m_Name: Left arm
   m_TagString: Untagged
@@ -1047,6 +1143,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3994851031317917071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8767013282623825203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &8974200376555465806
 GameObject:
   m_ObjectHideFlags: 0
@@ -1058,6 +1172,7 @@ GameObject:
   - component: {fileID: 7522952878727707542}
   - component: {fileID: 4912576988182601705}
   - component: {fileID: 8644157594469724011}
+  - component: {fileID: 8972275030519448656}
   m_Layer: 0
   m_Name: Left leg
   m_TagString: Untagged
@@ -1137,6 +1252,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8972275030519448656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8974200376555465806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 1
+  outlineColor: {r: 1, g: 0, b: 0, a: 1}
+  outlineWidth: 3.01
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &9172252356420628045
 GameObject:
   m_ObjectHideFlags: 0
