@@ -1,4 +1,5 @@
 using System;
+using UnityEditor.Toolbars;
 using UnityEngine;
 
 namespace NoJaywalking.Vehicles
@@ -46,13 +47,15 @@ namespace NoJaywalking.Vehicles
         public int GroundedWheels { get; private set; }
         public bool SimulationEnabled { get; private set; } = true;
         public event Action<VehicleImpact> Impact;
-
+        [SerializeField] GameObject carBody;
+        private Material brakeLight;
         private float _throttle, _steering, _brake, _steerAngle;
         private bool _handbrake;
         private bool _boosting;
         private readonly float[] _sidewaysGrip = new float[4];
         private bool _configured;
         private float _nextImpactEffect;
+        private bool isBraking = false;
 
         private void Awake()
         {
@@ -80,6 +83,9 @@ namespace NoJaywalking.Vehicles
             }
             wheels[0].collider.ConfigureVehicleSubsteps(5f, 8, 4);
             _configured = true;
+            Renderer carRenderer = carBody.GetComponent<Renderer>();
+            Material[] mats = carRenderer.materials;
+            brakeLight = mats[4];
         }
 
         // Input is separate from physics so a seat, AI, or authoritative network driver
@@ -126,7 +132,17 @@ namespace NoJaywalking.Vehicles
             // S brakes while travelling forward, then becomes reverse at walking speed.
             var changingDirection = Mathf.Abs(speed) > 0.65f && _throttle * speed < -0.05f;
             var serviceBrake = changingDirection ? Mathf.Max(_brake, Mathf.Abs(_throttle)) : _brake;
-            var limit = _throttle >= 0 ? forwardTopSpeed : reverseTopSpeed;
+            if(serviceBrake <= 0)
+            {
+                brakeLight.EnableKeyword("_EMISSION");
+                brakeLight.SetColor("_EmissionColor", Color.red);
+            } 
+            else
+            {
+                brakeLight.EnableKeyword("_EMISSION");
+                brakeLight.SetColor("_EmissionColor", Color.black);
+            }
+                var limit = _throttle >= 0 ? forwardTopSpeed : reverseTopSpeed;
             if (_boosting && _throttle > 0)
             {
                 limit *= 1.35f;

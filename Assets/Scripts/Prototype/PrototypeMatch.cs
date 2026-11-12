@@ -372,7 +372,8 @@ namespace NoJaywalking.Prototype
         }
 
         [ServerRpc(requireOwnership: false, channel: Channel.Unreliable)]
-        private void InputServer(DriveCommand command, RPCInfo info = default)
+        // this function ensures that each movement a client does is sent to the host
+        private void InputServer(DriveCommand command, RPCInfo info = default) // if we are NOT the host, send input info to the host 30 times a second
         {
             if (_slots.TryGetValue(info.sender, out var slot))
             {
@@ -380,6 +381,7 @@ namespace NoJaywalking.Prototype
             }
         }
 
+        // Apply input saves the command to the respective paw
         private void ApplyInput(int slot, DriveCommand command)
         {
             var pawn = Pawns[slot];
@@ -397,7 +399,7 @@ namespace NoJaywalking.Prototype
 
         private void FixedUpdate()
         {
-            if (!_authority)
+            if (!_authority) // only run this on the host/server
             {
                 return;
             }
@@ -413,8 +415,9 @@ namespace NoJaywalking.Prototype
                 {
                     pawn.Input = BotCommand(pawn);
                 }
-                else if (Time.unscaledTime - pawn.LastInputTime > 0.4f)
+                else if (Time.unscaledTime - pawn.LastInputTime > 0.4f) // checks whether its been 0.4 seconds since the host accepted an input from client
                 {
+                    // this is for preventing a client from lagging like crazy. For example if a player is holding down W and then has a lag spike, the player wont move forward forever
                     var stale = pawn.Input;
                     stale.horizontal = stale.vertical = 0;
                     stale.interact = stale.boost = stale.recover = false;
@@ -425,12 +428,12 @@ namespace NoJaywalking.Prototype
                 {
                     CheckCarContacts(pawn);
                 }
-                pawn.Simulate(dt, playing);
+                pawn.Simulate(dt, playing); // turns the saved inputs into actual physical inputs
                 if (playing && pawn.State.role == PlayerRole.Pedestrian && pawn.State.alive)
                 {
                     UpdateObjective(pawn, dt);
                 }
-                if (pawn.transform.position.y < -12 && pawn.State.alive)
+                if (pawn.transform.position.y < -12 && pawn.State.alive) // if somehow a player fell thru the map, kill them if they are a pedestrian, respawn them if they are a car
                 {
                     if (pawn.State.role == PlayerRole.Driver)
                     {
@@ -443,9 +446,9 @@ namespace NoJaywalking.Prototype
                     }
                 }
             }
-            for (var i = 0; i < _cooldowns.Length; i++) _cooldowns[i] = Mathf.Max(0, _cooldowns[i] - dt);
+            for (var i = 0; i < _cooldowns.Length; i++) _cooldowns[i] = Mathf.Max(0, _cooldowns[i] - dt); // loops through any payphones that are on cooldown, then subtracts delta time from its tiemr
             var frame = Frame;
-            if (frame.phase == MatchPhase.Countdown)
+            if (frame.phase == MatchPhase.Countdown) // subtracts dt from the initial countdown timer
             {
                 frame.secondsLeft -= dt;
                 if (frame.secondsLeft <= 0)
@@ -455,9 +458,11 @@ namespace NoJaywalking.Prototype
                     frame.notice = "";
                 }
             }
-            else if (frame.phase == MatchPhase.RoundOver)
+            else if (frame.phase == MatchPhase.RoundOver) 
             {
-                frame.secondsLeft -= dt;
+
+                frame.secondsLeft -= dt; // end half sets the secondsLeft timer to 3 seconds for the intermission
+                
                 if (frame.secondsLeft <= 0)
                 {
                     Frame = frame;
@@ -469,7 +474,7 @@ namespace NoJaywalking.Prototype
                     {
                         BeginHalf(frame.round + 1, 1, false);
                     }
-                    else
+                    else // all rounds have been played, game is over
                     {
                         frame.phase = MatchPhase.Finished;
                         frame.notice = frame.redScore == frame.blueScore ? "Draw" :
@@ -483,8 +488,8 @@ namespace NoJaywalking.Prototype
             {
                 frame.secondsLeft -= dt;
                 Frame = frame;
-                _survivalClock += dt;
-                if (_survivalClock >= MatchRules.SurvivalInterval)
+                _survivalClock += dt; 
+                if (_survivalClock >= MatchRules.SurvivalInterval) // every 30 seconds, each living person earns 1 point for their team
                 {
                     _survivalClock -= MatchRules.SurvivalInterval;
                     foreach (var pawn in Pawns)

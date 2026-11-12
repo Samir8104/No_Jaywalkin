@@ -79,6 +79,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 342b54443fd0ba94f887a6c6cb159d62, type: 3}
   m_PrefabInstance: {fileID: 1467430875974641349}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1773350948356594580 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 342b54443fd0ba94f887a6c6cb159d62, type: 3}
+  m_PrefabInstance: {fileID: 1467430875974641349}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2153587689734575729 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8521294225715744588, guid: 342b54443fd0ba94f887a6c6cb159d62, type: 3}
@@ -198,6 +203,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 2.277
       objectReference: {fileID: 0}
+    - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
+      propertyPath: carBody
+      value: 
+      objectReference: {fileID: 1773350948356594580}
     - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
       propertyPath: wheels.Array.data[0].visual
       value: 
