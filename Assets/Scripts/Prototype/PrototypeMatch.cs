@@ -499,7 +499,7 @@ namespace NoJaywalking.Prototype
                         }
                 }
                 var alive = 0;
-                foreach (var pawn in Pawns)
+                foreach (var pawn in Pawns) // this loop checks how many pedestrians are alive rn
                 {
                     if (pawn && pawn.State.alive && pawn.State.role == PlayerRole.Pedestrian)
                     {
@@ -591,14 +591,14 @@ namespace NoJaywalking.Prototype
             var car = driver.car;
             var speed = Mathf.Max(car.Speed, driver.LastSpeed);
             var center = car.transform.position + Vector3.up * .5f;
-            if (speed > 4.5f)
+            if (speed > 4.5f) // cars have to be moving fast in order for them to knockout someone
             {
-                var count = Physics.OverlapBoxNonAlloc(center, new Vector3(1.03f, .7f, 2.12f), _overlaps,
+                var count = Physics.OverlapBoxNonAlloc(center, new Vector3(1.03f, .7f, 2.12f), _overlaps, // find all overlaps within the cars collisions
                     car.transform.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 for (var i = 0; i < count; i++)
                 {
                     var victim = _overlaps[i].GetComponentInParent<PrototypePawn>();
-                    if (victim)
+                    if (victim) // yes i call them victims
                     {
                         TryKnockout(driver, victim, speed);
                     }
