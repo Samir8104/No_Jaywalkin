@@ -19,7 +19,7 @@ namespace NoJaywalking.Prototype
         public bool Authority { get; private set; }
         public BlockRagdoll Ragdoll { get; private set; }
         public float KnockoutTime { get; private set; }
-        public const float JumpSpeed = 5.5f;
+        public const float JumpSpeed = 4.5f;
         public const float Gravity = 22;
         private Vector3 _targetPosition;
         private Quaternion _targetRotation;
