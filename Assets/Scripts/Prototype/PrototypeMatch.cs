@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using PurrNet;
 using PurrNet.Transports;
 using NoJaywalking.Vehicles;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 namespace NoJaywalking.Prototype
@@ -80,6 +81,8 @@ namespace NoJaywalking.Prototype
 
         private void Awake()
         {
+            
+            DontDestroyOnLoad(gameObject);
             Frame = new MatchFrame { phase = MatchPhase.Waiting, notice = "Waiting for players", roundDuration = roundSeconds };
             if (gameCamera)
             {
@@ -525,6 +528,7 @@ namespace NoJaywalking.Prototype
 
         private void EndHalf(int winner, string message)
         {
+
             Award(winner, MatchRules.HalfWinPoints);
             var frame = Frame;
             frame.phase = MatchPhase.RoundOver;
