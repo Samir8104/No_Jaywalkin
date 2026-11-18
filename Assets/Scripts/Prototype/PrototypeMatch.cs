@@ -261,6 +261,20 @@ namespace NoJaywalking.Prototype
         private void BeginHalf(int round, int half, bool initialCountdown = true)
         {
             foreach (var ragdoll in FindObjectsByType<BlockRagdoll>(FindObjectsSortMode.None)) Destroy(ragdoll.gameObject);
+            GameObject[] props = GameObject.FindGameObjectsWithTag("PhysicsProp");
+            foreach(GameObject prop in props)
+            {
+                if(prop != null)
+                {
+                    ResettableProp PropReset = prop.GetComponent<ResettableProp>();
+                    if(PropReset != null) // I LOVE STUPID NULL CHECKS
+                    {
+                        PropReset.ResetProp();
+
+                    }
+                }
+
+            }
             Array.Clear(_cooldowns, 0, _cooldowns.Length);
             _survivalClock = 0;
             var frame = Frame;
