@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class TutorialButton : MonoBehaviour
 {
@@ -17,10 +19,15 @@ public class TutorialButton : MonoBehaviour
     {
         if (isInTutorial)
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) ||
+                (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame))
             {
                 isInTutorial = false;
                 tutorialScreen.SetActive(false);
+                if (EventSystem.current)
+                {
+                    EventSystem.current.SetSelectedGameObject(gameObject);
+                }
             }
         }
     }
