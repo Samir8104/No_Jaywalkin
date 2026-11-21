@@ -1,4 +1,8 @@
 using System;
+using System.Linq;
+using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using System.Collections.Generic;
 using PurrLobby;
 using Steamworks;
@@ -11,11 +15,20 @@ namespace NoJaywalking.Prototype
     {
         public LobbyManager lobbyManager;
         private int _page;
+        private int _selectedPage = -1;
+        private bool _helpWasOpen;
         private bool _busy, _loading, _help;
-        private string _code = "", _status = "", _name = "Steam unavailable";
+        private string _status = "", _name = "Steam unavailable";
         private Lobby _room;
         private List<Lobby> _rooms = new();
-        private Vector2 _scroll;
+        [Header("Editable Canvas objects")]
+        public GameObject homePage, browserPage, roomPage, helpPanel, statusPanel;
+        public CanvasGroup pageControls;
+        public TMP_Text pageTitle, accountText, statusText, roomCode, waitingForHost, emptyRooms;
+        public TMP_InputField codeInput;
+        public Button startButton;
+        public Button[] roomButtons;
+        public TMP_Text[] roomLabels, memberNames, memberReady;
 
         private void Start()
         {
@@ -78,7 +91,7 @@ namespace NoJaywalking.Prototype
             SceneManager.LoadScene("ParkingLot");
         }
 
-        private void Practice()
+        public void Practice()
         {
             if (_room.IsValid)
             {
@@ -88,7 +101,7 @@ namespace NoJaywalking.Prototype
             SceneManager.LoadScene("ParkingLot");
         }
 
-        private async void StartMatch()
+        public async void StartMatch()
         {
             if (_busy || !_room.IsOwner || _room.Members.Count < 2 || !_room.Members.TrueForAll(member => member.IsReady))
             {
@@ -105,158 +118,129 @@ namespace NoJaywalking.Prototype
             catch (Exception exception) { Failed(exception.Message); }
         }
 
-        private void OnGUI() => DrawUi();
+        private void LateUpdate()
+        {
+            DrawUi();
+        }
+
         public void DrawUi()
         {
-            var previous = PrototypeGui.Begin();
-            PrototypeGui.Box(new Rect(56,78,376,552),PrototypeGui.Ink);
-            PrototypeGui.Label(new Rect(88,111,312,45),"No Jaywalking",32,null,true);
-            PrototypeGui.Label(new Rect(89,166,310,24),_page == 2 ? "Lobby" : _page == 1 ? "Join a game" : "Multiplayer",15,PrototypeGui.Muted);
-            PrototypeGui.Enabled = !_busy && !_loading;
-            if (_page == 0)
+            homePage.SetActive(_page == 0);
+            browserPage.SetActive(_page == 1);
+            roomPage.SetActive(_page == 2);
+            helpPanel.SetActive(_help);
+            statusPanel.SetActive(!string.IsNullOrEmpty(_status));
+            statusText.text = _status;
+            pageTitle.text = _page == 2 ? "Lobby" : _page == 1 ? "Join a game" : "Multiplayer";
+            accountText.text = _busy ? "Connecting..." : _name;
+            pageControls.interactable = !_busy && !_loading;
+            for (var i = 0; i < roomButtons.Length; i++)
             {
-                Home();
-            }
-            else if (_page == 1)
-            {
-                Browser();
-            }
-            else
-            {
-                Lobby();
-            }
-            PrototypeGui.Enabled = true;
-            PrototypeGui.Label(new Rect(88,587,312,22),_busy ? "Connecting..." : _name,13,PrototypeGui.Muted);
-            if (!string.IsNullOrEmpty(_status))
-            {
-                PrototypeGui.Box(new Rect(56,643,540,55),PrototypeGui.Ink);
-                PrototypeGui.Label(new Rect(72,656,507,36),_status,13);
-            }
-            if (_help)
-            {
-                PrototypeGui.Box(new Rect(456,172,350,370),PrototypeGui.Ink);
-                PrototypeGui.Label(new Rect(483,198,290,31),"How to play",23,null,true);
-                PrototypeGui.Label(new Rect(483,245,296,247),
-                    "Three rounds, two halves each.\nRed drives first. Blue drives second.\n\nPedestrians\nWASD to walk, mouse to look, Space to jump. Use payphones with E.\n\nDrivers\nWASD to drive, Space to handbrake, Shift to boost. Hold R to reset a flipped car.",15,PrototypeGui.Muted);
-                if (PrototypeGui.Button(new Rect(483,489,296,32),"Close"))
+                roomButtons[i].gameObject.SetActive(i < _rooms.Count);
+                if (i < _rooms.Count)
                 {
-                    _help = false;
+                    var room = _rooms[i];
+                    roomLabels[i].text = $"{room.Name}  {room.Members.Count}/{room.MaxPlayers}";
                 }
             }
-            PrototypeGui.End(previous);
-        }
-
-        private void Home()
-        {
-            if (PrototypeGui.Button(new Rect(88,224,312,46),"Host game",new Color(.22f,.42f,.70f)))
+            emptyRooms.gameObject.SetActive(_rooms.Count == 0);
+            if (EventSystem.current && (_selectedPage != _page || _helpWasOpen != _help))
             {
-                _busy = true;
-                _status = "";
-                lobbyManager.CreateRoom(8,new Dictionary<string,string> { { "NJPrototype", "1" }, { "NJStarted", "0" } });
+                var page = _help ? helpPanel : _page == 0 ? homePage : _page == 1 ? browserPage : roomPage;
+                var first = page.GetComponentsInChildren<Selectable>().FirstOrDefault(selectable => selectable.IsInteractable());
+                EventSystem.current.SetSelectedGameObject(first ? first.gameObject : null);
             }
-            if (PrototypeGui.Button(new Rect(88,283,312,46),"Join game"))
-            {
-                _page = 1;
-                Search();
-            }
-            if (PrototypeGui.Button(new Rect(88,342,312,46),"Practice"))
-            {
-                Practice();
-            }
-            PrototypeGui.Label(new Rect(89,409,310,47),"Play with 2 to 8 friends on Steam, or practice with bots.",15,PrototypeGui.Muted);
-            if (PrototypeGui.Button(new Rect(88,502,312,38),"How to play",new Color(.13f,.16f,.21f)))
-            {
-                _help = !_help;
-            }
-        }
-
-        private void Search()
-        {
-            _busy = true; _status = "";
-            lobbyManager.SearchLobbies(12,new Dictionary<string,string> { { "NJPrototype", "1" } });
-        }
-
-        private void Browser()
-        {
-            PrototypeGui.Label(new Rect(88,209,312,23),"Lobby code",14,PrototypeGui.Muted);
-            _code = GUI.TextField(new Rect(88,240,224,38),_code,24,new GUIStyle(GUI.skin.textField)
-                { fontSize = 17, padding = new RectOffset(8,8,7,7) });
-            if (PrototypeGui.Button(new Rect(324,240,76,38),"Join"))
-            {
-                if (!ulong.TryParse(_code.Trim(),out _))
-                {
-                    _status = "Enter the numeric code shared by the host.";
-                    return;
-                }
-                _busy = true;
-                _status = "";
-                lobbyManager.JoinLobby(_code.Trim());
-            }
-            _scroll = GUI.BeginScrollView(new Rect(88,305,312,176),_scroll,new Rect(0,0,290,Mathf.Max(166,_rooms.Count*51)));
-            for (var i = 0; i < _rooms.Count; i++)
-            {
-                var room = _rooms[i];
-                if (PrototypeGui.Button(new Rect(0,i*51,288,42),room.Name + "  " + room.Members.Count + "/" + room.MaxPlayers))
-                {
-                    _busy = true;
-                    lobbyManager.JoinLobby(room.LobbyId);
-                }
-            }
-            if (_rooms.Count == 0)
-            {
-                PrototypeGui.Label(new Rect(0,12,284,54),"No open lobbies. Try a code or host a game.",15,PrototypeGui.Muted);
-            }
-            GUI.EndScrollView();
-            if (PrototypeGui.Button(new Rect(88,510,150,38),"Back"))
-            {
-                _page = 0;
-            }
-            if (PrototypeGui.Button(new Rect(250,510,150,38),"Refresh"))
-            {
-                Search();
-            }
-        }
-
-        private void Lobby()
-        {
+            _selectedPage = _page;
+            _helpWasOpen = _help;
             if (!_room.IsValid)
             {
                 return;
             }
-            PrototypeGui.Label(new Rect(88,210,215,20),_room.LobbyId,14,PrototypeGui.Muted);
-            if (PrototypeGui.Button(new Rect(320,202,80,34),"Copy"))
+            roomCode.text = _room.LobbyId;
+            for (var i = 0; i < memberNames.Length; i++)
             {
-                GUIUtility.systemCopyBuffer = _room.LobbyId;
-            }
-            for (var i = 0; i < _room.Members.Count && i < 8; i++)
-            {
-                var member = _room.Members[i];
-                PrototypeGui.Label(new Rect(88,253+i*26,229,23),member.DisplayName,16);
-                PrototypeGui.Label(new Rect(318,253+i*26,82,23),member.IsReady ? "Ready" : "Waiting",13,
-                    member.IsReady ? new Color(.46f,.79f,.57f) : PrototypeGui.Muted,false,TextAnchor.MiddleRight);
-            }
-            if (PrototypeGui.Button(new Rect(88,473,150,39),"Toggle ready"))
-            {
-                lobbyManager.ToggleLocalReady();
-            }
-            if (_room.IsOwner)
-            {
-                PrototypeGui.Enabled = !_busy && _room.Members.Count >= 2 && _room.Members.TrueForAll(member => member.IsReady);
-                if (PrototypeGui.Button(new Rect(250,473,150,39),"Start",new Color(.22f,.42f,.70f)))
+                memberNames[i].gameObject.SetActive(i < _room.Members.Count);
+                memberReady[i].gameObject.SetActive(i < _room.Members.Count);
+                if (i < _room.Members.Count)
                 {
-                    StartMatch();
+                    var member = _room.Members[i];
+                    memberNames[i].text = member.DisplayName;
+                    memberReady[i].text = member.IsReady ? "Ready" : "Waiting";
+                    memberReady[i].color = member.IsReady ? new Color(.46f, .79f, .57f) : PrototypeGui.Muted;
                 }
-                PrototypeGui.Enabled = !_busy;
             }
-            else
+            startButton.gameObject.SetActive(_room.IsOwner);
+            waitingForHost.gameObject.SetActive(!_room.IsOwner);
+            startButton.interactable = _room.Members.Count >= 2 && _room.Members.TrueForAll(member => member.IsReady);
+        }
+
+        public void Host()
+        {
+            _busy = true;
+            _status = "";
+            lobbyManager.CreateRoom(8, new Dictionary<string, string> { { "NJPrototype", "1" }, { "NJStarted", "0" } });
+        }
+
+        public void Browse()
+        {
+            _page = 1;
+            Search();
+        }
+
+        public void Back()
+        {
+            _page = 0;
+        }
+
+        public void ToggleHelp()
+        {
+            _help = !_help;
+        }
+
+        public void Search()
+        {
+            _busy = true;
+            _status = "";
+            lobbyManager.SearchLobbies(12, new Dictionary<string, string> { { "NJPrototype", "1" } });
+        }
+
+        public void JoinCode()
+        {
+            var code = codeInput.text.Trim();
+            if (!ulong.TryParse(code, out _))
             {
-                PrototypeGui.Label(new Rect(254,476,146,39),"Waiting for host",13,PrototypeGui.Muted);
+                _status = "Enter the numeric code shared by the host.";
+                return;
             }
-            if (PrototypeGui.Button(new Rect(88,525,312,34),"Leave lobby"))
+            _busy = true;
+            _status = "";
+            lobbyManager.JoinLobby(code);
+        }
+
+        public void JoinRoom(int index)
+        {
+            if (index < 0 || index >= _rooms.Count)
             {
-                _busy = true;
-                lobbyManager.LeaveLobby();
+                return;
             }
+            _busy = true;
+            lobbyManager.JoinLobby(_rooms[index].LobbyId);
+        }
+
+        public void CopyCode()
+        {
+            GUIUtility.systemCopyBuffer = _room.LobbyId;
+        }
+
+        public void ToggleReady()
+        {
+            lobbyManager.ToggleLocalReady();
+        }
+
+        public void LeaveLobby()
+        {
+            _busy = true;
+            lobbyManager.LeaveLobby();
         }
     }
 }

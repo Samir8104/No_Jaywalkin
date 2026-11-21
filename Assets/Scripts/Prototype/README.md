@@ -19,7 +19,7 @@ the executable. The prototype uses Steam's development App ID 480.
   station (+1). Each living pedestrian earns +1 every 30 seconds.
 - Driver: WASD to drive, Space for the rear-wheel handbrake, Left Shift to boost.
   Four seconds of boost are available each half. Boost reduces stability.
-  Hold R for 1.5 seconds when overturned and nearly stationary to right the car.
+  Hold R for 1.5 seconds to reset the car, upright or overturned. Release R before resetting again.
   This costs one second of remaining boost.
   Steering is deliberately stiff and becomes more restricted at speed.
   Crashes produce brief sparks and debris on all players' screens.

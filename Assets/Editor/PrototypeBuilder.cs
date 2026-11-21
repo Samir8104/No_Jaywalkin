@@ -61,7 +61,7 @@ public static class PrototypeBuilder
             match.carPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPlaygroundBuilder.PrefabPath);
             match.objectives = objectives;
             match.gameCamera = camera;
-            game.AddComponent<PrototypeHud>().match = match;
+            PrototypeCanvasBuilder.AddHud(work, match);
             CloneNetworkManager(work, match);
             EditorSceneManager.SaveScene(work, ArenaPath);
         }
@@ -92,7 +92,7 @@ public static class PrototypeBuilder
             var managerSettings = new SerializedObject(manager);
             managerSettings.FindProperty("currentProvider").objectReferenceValue = provider;
             managerSettings.ApplyModifiedPropertiesWithoutUndo();
-            new GameObject("Main Menu").AddComponent<PrototypeLobbyMenu>().lobbyManager = manager;
+            PrototypeCanvasBuilder.AddMenu(work, manager);
             EditorSceneManager.SaveScene(work, MenuPath);
         }
         finally

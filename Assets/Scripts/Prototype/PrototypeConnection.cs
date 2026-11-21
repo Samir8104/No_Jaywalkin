@@ -71,15 +71,20 @@ namespace NoJaywalking.Prototype
 
         private void Update()
         {
-            if (!PrototypeSession.Practice && !_connected && _started > 0 && Time.unscaledTime - _started > 25)
+            if (!PrototypeSession.Practice && _started > 0 && Time.unscaledTime - _started > 25 &&
+                (!_connected || match.LocalSlot < 0))
             {
-                PrototypeSession.Error = "Could not connect to the host. Try joining the lobby again.";
+                PrototypeSession.Error = _connected
+                    ? "Connected to the host, but the match did not register your player. Check that everyone has the same build."
+                    : "Could not connect to the host. Try joining the lobby again.";
+                Debug.LogError($"PROTOTYPE_CONNECTION_FAILED connected={_connected} matchSpawned={match.isSpawned} localSlot={match.LocalSlot}");
                 PrototypeSession.ReturnToMenu();
             }
         }
 
         private void ConnectionChanged(ConnectionState state)
         {
+            Debug.Log($"PROTOTYPE_CONNECTION state={state}");
             if (state == ConnectionState.Connected)
             {
                 _connected = true;

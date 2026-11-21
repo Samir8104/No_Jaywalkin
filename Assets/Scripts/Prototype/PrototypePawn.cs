@@ -27,8 +27,17 @@ namespace NoJaywalking.Prototype
         private int _lastRound = -1, _lastHalf = -1;
         private uint _lastTick;
         private bool _wasAlive;
+        private float _receivedAt;
+        private bool _recoverConsumed;
+        private bool _presentationSet;
+        private bool _presentedAlive, _presentedActive;
+        private PlayerRole _presentedRole;
+        private int _presentedTeam = -1;
+        private string _presentedName;
         private PrototypeMatch _match;
         private Renderer[] _bodyRenderers;
+        private Renderer[] _carRenderers;
+        private Material[][] _carMaterials;
         private readonly Vector3[] _wheelPositions = new Vector3[4];
         private readonly Quaternion[] _wheelRotations = new Quaternion[4];
         public TextMeshProUGUI usernameText; 
@@ -40,6 +49,14 @@ namespace NoJaywalking.Prototype
             PrototypePhysics.SetPedestrian(gameObject);
             _bodyRenderers = model.GetComponentsInChildren<Renderer>();
             car = Instantiate(carPrefab).GetComponent<ArcadeCarController>();
+            // Renderer.materials creates instances and an array. Cache these once,
+            // rather than doing that work on every replicated snapshot.
+            _carRenderers = car.GetComponentsInChildren<Renderer>(true);
+            _carMaterials = new Material[_carRenderers.Length][];
+            for (var i = 0; i < _carRenderers.Length; i++)
+            {
+                _carMaterials[i] = _carRenderers[i].materials;
+            }
             PrototypePhysics.SetVehicle(car.gameObject);
             car.name = "Driver car";
             car.localImpactEffects = false;
@@ -84,6 +101,7 @@ namespace NoJaywalking.Prototype
             Ragdoll = null;
             KnockoutTime = float.NegativeInfinity;
             Input = default;
+            _recoverConsumed = false;
             VerticalSpeed = 0;
             LastSpeed = 0;
             LastInputTime = Time.unscaledTime;
@@ -96,28 +114,52 @@ namespace NoJaywalking.Prototype
 
         private void SetPresentation(bool alive) 
         {
+            if (_presentationSet && _presentedAlive == alive && _presentedActive == State.active &&
+                _presentedRole == State.role && _presentedTeam == State.team && _presentedName == State.playerName)
+            {
+                return;
+            }
+            var teamChanged = !_presentationSet || _presentedTeam != State.team;
+            _presentationSet = true;
+            _presentedAlive = alive;
+            _presentedActive = State.active;
+            _presentedRole = State.role;
+            _presentedTeam = State.team;
+            _presentedName = State.playerName;
             var driver = State.role == PlayerRole.Driver;
-            usernameText.text = State.playerName;
+            if (usernameText)
+            {
+                usernameText.text = State.playerName;
+            }
 
             model.gameObject.SetActive(!driver && alive);
             character.enabled = Authority && !driver && alive;
             car.gameObject.SetActive(driver && State.active);
+            if (!teamChanged)
+            {
+                return;
+            }
             var material = State.team == 0 ? redMaterial : blueMaterial;
             foreach (var renderer in _bodyRenderers)
                 if (renderer.gameObject.name != "Face")
                 {
                     Outline outline = renderer.gameObject.GetComponent<Outline>();
-                    outline.enabled = true;
-                    // the outline colors needs to be another color so I assign it manually here 
-
-                    outline.OutlineColor = new Color32(0, 0, 0, 255);
+                    if (outline)
+                    {
+                        outline.enabled = true;
+                        // Keep the existing black outline when team materials change.
+                        outline.OutlineColor = new Color32(0, 0, 0, 255);
+                    }
          
                     renderer.sharedMaterial = material;
                 }
-            foreach (var renderer in car.GetComponentsInChildren<Renderer>()) {
-                Material[] mats = renderer.materials;
-                mats[0].color = material.color; // Assign the car paint to the corresponding team color
+            foreach (var materials in _carMaterials)
+            {
+                if (materials.Length > 0 && materials[0])
+                {
+                    materials[0].color = material.color;
                 }
+            }
         }
 
         public void Teleport(Vector3 position, Quaternion rotation)
@@ -155,13 +197,18 @@ namespace NoJaywalking.Prototype
                 {
                     State.boostFuel = Mathf.Max(0, State.boostFuel - dt);
                 }
-                if (playing && command.recover && car.Speed < 4 && Vector3.Dot(car.transform.up, Vector3.up) < 0.45f)
+                if (!command.recover)
+                {
+                    _recoverConsumed = false;
+                }
+                if (playing && command.recover && !_recoverConsumed)
                 {
                     State.recoveryProgress += dt / 1.5f;
                     if (State.recoveryProgress >= 1)
                     {
                         Teleport(car.transform.position + Vector3.up * 1.5f, Quaternion.Euler(0, car.transform.eulerAngles.y, 0));
                         State.recoveryProgress = 0;
+                        _recoverConsumed = true;
                         State.boostFuel = Mathf.Max(0, State.boostFuel - 1);
                     }
                 }
@@ -229,6 +276,7 @@ namespace NoJaywalking.Prototype
                 return;
             }
             _lastTick = frame.tick;
+            _receivedAt = Time.unscaledTime;
             var reset = !_hasFrame || frame.round != _lastRound || frame.half != _lastHalf || State.role != frame.role;
             var death = _hasFrame && _wasAlive && !frame.alive && !reset;
             State = frame;
@@ -238,6 +286,10 @@ namespace NoJaywalking.Prototype
             if (reset || Vector3.Distance(transform.position, frame.position) > 12)
             {
                 Teleport(frame.position, frame.rotation);
+                if (State.role == PlayerRole.Driver)
+                {
+                    ApplyRemoteWheels(1);
+                }
             }
             if (death)
             {
@@ -280,25 +332,22 @@ namespace NoJaywalking.Prototype
         {
             if (!Authority && _hasFrame)
             {
-                var blend = 1 - Mathf.Exp(-18 * Time.deltaTime);
-                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, _targetPosition, blend),
+                var localDriver = _match && _match.LocalPawn == this && State.role == PlayerRole.Driver;
+                var blend = 1 - Mathf.Exp(-(localDriver ? 40 : 18) * Time.unscaledDeltaTime);
+                // Briefly continue the last authoritative velocity between updates.
+                // Stop extrapolating after 100 ms so a dropped connection cannot
+                // send the visible car drifting indefinitely.
+                var position = _targetPosition;
+                if (localDriver && State.alive && _match.Frame.phase == MatchPhase.Playing)
+                {
+                    position += State.velocity * Mathf.Clamp(Time.unscaledTime - _receivedAt, 0, .1f);
+                }
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, position, blend),
                     Quaternion.Slerp(transform.rotation, _targetRotation, blend));
                 if (State.role == PlayerRole.Driver)
                 {
                     car.transform.SetPositionAndRotation(transform.position, transform.rotation);
-                    _wheelPositions[0] = State.wheel0;
-                    _wheelPositions[1] = State.wheel1;
-                    _wheelPositions[2] = State.wheel2;
-                    _wheelPositions[3] = State.wheel3;
-                    _wheelRotations[0] = State.spin0;
-                    _wheelRotations[1] = State.spin1;
-                    _wheelRotations[2] = State.spin2;
-                    _wheelRotations[3] = State.spin3;
-                    for (var i = 0; i < 4; i++)
-                    {
-                        car.wheels[i].visual.localPosition = Vector3.Lerp(car.wheels[i].visual.localPosition, _wheelPositions[i], blend);
-                        car.wheels[i].visual.localRotation = Quaternion.Slerp(car.wheels[i].visual.localRotation, _wheelRotations[i], blend);
-                    }
+                    ApplyRemoteWheels(blend);
                 }
             }
             if (State.alive && State.role == PlayerRole.Pedestrian)
@@ -311,11 +360,47 @@ namespace NoJaywalking.Prototype
             }
         }
 
+        private void ApplyRemoteWheels(float blend)
+        {
+            _wheelPositions[0] = State.wheel0;
+            _wheelPositions[1] = State.wheel1;
+            _wheelPositions[2] = State.wheel2;
+            _wheelPositions[3] = State.wheel3;
+            _wheelRotations[0] = State.spin0;
+            _wheelRotations[1] = State.spin1;
+            _wheelRotations[2] = State.spin2;
+            _wheelRotations[3] = State.spin3;
+            for (var i = 0; i < car.wheels.Length; i++)
+            {
+                var visual = car.wheels[i].visual;
+                if (!visual)
+                {
+                    continue;
+                }
+                // Snapshots use the car root's coordinates. Imported wheel meshes
+                // can have a different, scaled parent, so apply the pose in world space.
+                var position = car.transform.TransformPoint(_wheelPositions[i]);
+                var rotation = car.transform.rotation * _wheelRotations[i];
+                visual.SetPositionAndRotation(Vector3.Lerp(visual.position, position, blend),
+                    Quaternion.Slerp(visual.rotation, rotation, blend));
+            }
+        }
+
         private void OnDestroy()
         {
             if (car)
             {
                 Destroy(car.gameObject);
+            }
+            if (_carMaterials != null)
+            {
+                foreach (var materials in _carMaterials)
+                {
+                    foreach (var material in materials)
+                    {
+                        Destroy(material);
+                    }
+                }
             }
         }
     }

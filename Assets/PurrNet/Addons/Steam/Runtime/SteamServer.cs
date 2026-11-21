@@ -211,7 +211,7 @@ namespace PurrNet.Steam
             var ptr = pinnedArray.AddrOfPinnedObject() + data.offset;
 
             byte sendFlag = channel switch {
-                Channel.Unreliable => Constants.k_nSteamNetworkingSend_Unreliable,
+                Channel.Unreliable => Constants.k_nSteamNetworkingSend_Unreliable | Constants.k_nSteamNetworkingSend_NoNagle,
                 Channel.UnreliableSequenced => Constants.k_nSteamNetworkingSend_Reliable,
 
                 Channel.ReliableOrdered => Constants.k_nSteamNetworkingSend_Reliable,
@@ -229,6 +229,10 @@ namespace PurrNet.Steam
             catch (Exception e)
             {
                 PurrLogger.LogException(e);
+            }
+            finally
+            {
+                pinnedArray.Free();
             }
 #endif
         }

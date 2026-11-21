@@ -6,21 +6,31 @@ using PurrNet.Transports;
 using NoJaywalking.Vehicles;
 using UnityEngine.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace NoJaywalking.Prototype
 {
+    [DefaultExecutionOrder(-50)]
     public sealed class PrototypeMatch : NetworkBehaviour
     {
         public GameObject pedestrianPrefab, carPrefab;
         public Transform[] objectives;
         public Camera gameCamera;
         public float roundSeconds = 90, countdownSeconds = 5, intermissionSeconds = 3;
+        [Min(0)] public float mouseSensitivity = 0.2f;
+        [Min(0)] public float stickLookSpeed = 180;
         public MatchFrame Frame { get; private set; } // the match frame is a snapshot of the current match, it includes a bunch of stuff such as seconds left, etc
         public PrototypePawn[] Pawns { get; } = new PrototypePawn[MatchRules.MaxPlayers]; // Pawns are the players of the match, they could be the AI or real players.
         public int LocalSlot { get; private set; } = -1; // local slot is the slot the players are assigned in the pawns array
         public PrototypePawn LocalPawn => LocalSlot >= 0 ? Pawns[LocalSlot] : null; // Look up the players model once a slot has been assigned
         public bool Authority => _authority;
         public bool Paused { get; private set; }
+
+        public void Resume()
+        {
+            Paused = false;
+            _pausedForFocus = false;
+        }
         public int ReceivedInputCount { get; private set; }
         public int Knockouts { get; private set; }
         public int CompletedObjectives { get; private set; }
@@ -78,11 +88,14 @@ namespace NoJaywalking.Prototype
         private float _receivedMatchTime;
         private BlockRagdoll _deathRagdoll;
         private Quaternion _deathLook;
+        private LocalPlayerInput _localInput;
+        private bool _pausedForFocus;
 
         private void Awake()
         {
+            _localInput = new LocalPlayerInput(InputSystem.actions);
             
-            DontDestroyOnLoad(gameObject);
+            // PurrNet discovers this match as part of the arena scene.
             Frame = new MatchFrame { phase = MatchPhase.Waiting, notice = "Waiting for players", roundDuration = roundSeconds };
             if (gameCamera)
             {
@@ -101,8 +114,25 @@ namespace NoJaywalking.Prototype
                 }
         }
 
+        private void OnEnable()
+        {
+            _localInput.Enable();
+        }
+
+        private void OnDisable()
+        {
+            _localInput.Disable();
+        }
+
+        protected override void OnDestroy()
+        {
+            _localInput?.Dispose();
+            base.OnDestroy();
+        }
+
         protected override void OnSpawned(bool asServer)
         {
+            Debug.Log($"PROTOTYPE_MATCH_SPAWN side={(asServer ? "server" : "client")} scene={gameObject.scene.name}");
             if (asServer)
             {
                 _authority = true; // allows the host to run the match simulation
@@ -168,6 +198,7 @@ namespace NoJaywalking.Prototype
             _slots.Add(info.sender, slot);
             AddPawn(slot, team, name, false);
             AssignSlot(info.sender, slot);
+            Debug.Log($"PROTOTYPE_PLAYER_REGISTERED slot={slot} players={_slots.Count}");
             if (Frame.phase == MatchPhase.Waiting && _slots.Count >= 2)
             {
                 BeginHalf(1, 1);
@@ -327,11 +358,12 @@ namespace NoJaywalking.Prototype
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (_localInput.PausePressed)
             {
                 Paused = !Paused;
+                _pausedForFocus = false;
             }
-            if (Input.GetKeyDown(KeyCode.Tab))
+            if (_localInput.SpectatePressed)
             {
                 _spectateSlot++;
             }
@@ -341,38 +373,36 @@ namespace NoJaywalking.Prototype
             Cursor.visible = !lockCursor;
             if (playingLocally && LocalPawn.State.role == PlayerRole.Pedestrian)
             {
-                _yaw += Input.GetAxisRaw("Mouse X") * 2;
-                _pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * 2, -80, 80);
+                var look = _localInput.ReadLookDelta(Time.unscaledDeltaTime, mouseSensitivity, stickLookSpeed);
+                _yaw += look.x;
+                _pitch = Mathf.Clamp(_pitch - look.y, -80, 80);
             }
-            if (playingLocally && Input.GetKeyDown(KeyCode.Space))
+            var pedestrian = playingLocally && LocalPawn.State.role == PlayerRole.Pedestrian;
+            if (pedestrian && _localInput.JumpPressed)
             {
                 _jumpSequence++;
             }
-            if (playingLocally && Input.GetKeyDown(KeyCode.E))
+            if (pedestrian && _localInput.InteractPressed)
             {
                 _interactSequence++;
             }
 
-            if (LocalPawn && Time.unscaledTime >= _nextInput)
+            // Local authority consumes input every frame. Remote input bypasses the
+            // networking tick queue and is sent at up to 60 Hz.
+            if (LocalPawn && (_authority || Time.unscaledTime >= _nextInput))
             {
-                _nextInput = Time.unscaledTime + 1f / 30;
-                var command = new DriveCommand
-                {
-                    sequence = ++_inputSequence,
-                    horizontal = playingLocally ? Input.GetAxisRaw("Horizontal") : 0,
-                    vertical = playingLocally ? Input.GetAxisRaw("Vertical") : 0,
-                    yaw = _yaw, jumpSequence = _jumpSequence, interactSequence = _interactSequence,
-                    interact = playingLocally && Input.GetKey(KeyCode.E),
-                    handbrake = playingLocally && Input.GetKey(KeyCode.Space),
-                    boost = playingLocally && Input.GetKey(KeyCode.LeftShift),
-                    recover = playingLocally && Input.GetKey(KeyCode.R)
-                };
+                _nextInput = Time.unscaledTime + 1f / 60;
+                var command = playingLocally ? _localInput.ReadCommand(LocalPawn.State.role) : default;
+                command.sequence = ++_inputSequence;
+                command.yaw = _yaw;
+                command.jumpSequence = _jumpSequence;
+                command.interactSequence = _interactSequence;
                 if (PrototypeSession.TestMode)
                 {
                     command = BotCommand(LocalPawn);
                     command.sequence = _inputSequence;
                 }
-                if (PrototypeSession.Practice)
+                if (_authority)
                 {
                     ApplyInput(LocalSlot, command);
                 }
@@ -383,14 +413,14 @@ namespace NoJaywalking.Prototype
             }
             if (_authority && Time.unscaledTime >= _nextSend)
             {
-                _nextSend = Time.unscaledTime + 1f / 20;
+                _nextSend = Time.unscaledTime + 1f / 30;
                 BroadcastAll();
             }
         }
 
-        [ServerRpc(requireOwnership: false, channel: Channel.Unreliable)]
+        [ServerRpc(requireOwnership: false, channel: Channel.Unreliable, immediate: true)]
         // this function ensures that each movement a client does is sent to the host
-        private void InputServer(DriveCommand command, RPCInfo info = default) // if we are NOT the host, send input info to the host 30 times a second
+        private void InputServer(DriveCommand command, RPCInfo info = default)
         {
             if (_slots.TryGetValue(info.sender, out var slot))
             {
@@ -866,7 +896,7 @@ namespace NoJaywalking.Prototype
             _receivedMatchTime = Time.time;
         }
 
-        [ObserversRpc(channel: Channel.Unreliable)]
+        [ObserversRpc(channel: Channel.Unreliable, immediate: true)]
         private void ReceivePawn(PawnFrame frame)
         {
             if (!this || !isActiveAndEnabled || PurrNet.Utils.ApplicationContext.isQuitting || PrototypeSession.ReturningToMenu ||
@@ -951,8 +981,13 @@ namespace NoJaywalking.Prototype
 
         private void OnApplicationFocus(bool focused)
         {
+            if (focused && _pausedForFocus)
+            {
+                Resume();
+            }
             if (!focused && !PrototypeSession.TestMode)
             {
+                _pausedForFocus |= !Paused;
                 Paused = true;
             }
         }

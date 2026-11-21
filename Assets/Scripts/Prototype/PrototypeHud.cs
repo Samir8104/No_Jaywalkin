@@ -1,41 +1,92 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace NoJaywalking.Prototype
 {
+    // The layout lives in Game UI.prefab. This component only displays match state.
     public sealed class PrototypeHud : MonoBehaviour
     {
+        [System.Serializable]
+        public sealed class TeamDisplay
+        {
+            public TMP_Text score, gain;
+            public Image role;
+            public Image[] survivors;
+            [System.NonSerialized] public Vector2 gainPosition;
+            [System.NonSerialized] public float gainSize;
+        }
+
         public PrototypeMatch match;
+        [Header("Scoreboard")]
+        public TeamDisplay[] teams;
+        public TMP_Text timer, roundCaption, notice;
+        public Sprite pedestrianIcon, eliminatedIcon, carIcon;
+        [Header("In-game prompts")]
+        public GameObject crosshair, promptPanel, progressTrack, timingBar;
+        public TMP_Text promptText;
+        public Image progressFill;
+        public RectTransform timingMarker;
+        public PrototypeSpeedometer speedometer;
+        [Header("Screens")]
+        public GameObject waitingPanel, countdownPanel, resultsPanel, pausePanel;
+        public TMP_Text countdownText, winnerText;
+        public Button rematchButton, menuButton, resumeButton;
+        public GameObject pedestrianControls, drivingControls;
+        [Header("Prompt wording")]
+        public string lockedPrompt = "Payphones locked";
+        public string cooldownPrompt = "Payphone recharging";
+        public string usePrompt = "Hold E / Square to use payphone";
+        public string timingPrompt = "Press E / Square on green";
+        public string recoverPrompt = "Hold R / Triangle to reset";
+        public string eliminatedPrompt = "Eliminated";
+        public string spectatingPrompt = "Spectating  ·  Tab / R1 to change player";
+        public string roundFormat = "ROUND {0}  ·  HALF {1}";
+        public string winnerFormat = "{0} win";
+        public string drawText = "Draw";
+
         private string _notice;
-        private float _noticeUntil;
-        private float _needleMph;
+        private float _noticeUntil, _needleMph;
         private PrototypePawn _speedPawn;
         private PrototypeMatch _scoreMatch;
         private int _redScore, _blueScore;
         private readonly int[] _scoreGains = new int[2];
         private readonly float[] _scoreGainStarted = new float[2];
         private const float ScoreGainDuration = 1.25f;
+        private bool _wasPaused, _wasFinished;
+        private bool _promptVisible;
         public float SpeedMph { get; private set; }
+
+        private void Awake()
+        {
+            foreach (var team in teams)
+            {
+                team.gainPosition = team.gain.rectTransform.anchoredPosition;
+                team.gainSize = team.gain.fontSize;
+            }
+        }
 
         private void LateUpdate()
         {
             TrackScoreGains();
             var pawn = match ? match.LocalPawn : null;
-            // Clients have kinematic cars, so their replicated velocity is the speed source.
-            // The host samples live physics after simulation instead of a previous pawn snapshot.
+            // Replicated cars are kinematic on clients. The host can read live physics.
             SpeedMph = pawn && pawn.State.role == PlayerRole.Driver
-                ? (pawn.Authority && pawn.car ? pawn.car.Speed : pawn.State.velocity.magnitude) * PrototypeSpeedometer.MetresPerSecondToMph : 0;
+                ? (pawn.Authority && pawn.car ? pawn.car.Speed : pawn.State.velocity.magnitude)
+                  * PrototypeSpeedometer.MetresPerSecondToMph : 0;
             if (_speedPawn != pawn || !pawn || pawn.State.role != PlayerRole.Driver)
             {
                 _needleMph = SpeedMph;
             }
             _speedPawn = pawn;
-            _needleMph = Mathf.Lerp(_needleMph,SpeedMph,1-Mathf.Exp(-12*Time.unscaledDeltaTime));
-            if (!match || match.Frame.notice == _notice)
+            _needleMph = Mathf.Lerp(_needleMph, SpeedMph, 1 - Mathf.Exp(-12 * Time.unscaledDeltaTime));
+            if (match && match.Frame.notice != _notice)
             {
-                return;
+                _notice = match.Frame.notice;
+                _noticeUntil = Time.unscaledTime + 3;
             }
-            _notice = match.Frame.notice;
-            _noticeUntil = Time.unscaledTime + 3;
+            DrawUi();
         }
 
         private void TrackScoreGains()
@@ -46,7 +97,6 @@ namespace NoJaywalking.Prototype
                 return;
             }
             var frame = match.Frame;
-            // Establish a baseline on join; a reset/rematch clears old celebrations.
             if (_scoreMatch != match || frame.redScore < _redScore || frame.blueScore < _blueScore)
             {
                 _scoreMatch = match;
@@ -54,14 +104,14 @@ namespace NoJaywalking.Prototype
             }
             else
             {
-                ShowScoreGain(0,frame.redScore-_redScore);
-                ShowScoreGain(1,frame.blueScore-_blueScore);
+                ShowScoreGain(0, frame.redScore - _redScore);
+                ShowScoreGain(1, frame.blueScore - _blueScore);
             }
             _redScore = frame.redScore;
             _blueScore = frame.blueScore;
         }
 
-        private void ShowScoreGain(int team,int points)
+        private void ShowScoreGain(int team, int points)
         {
             if (points <= 0)
             {
@@ -71,193 +121,180 @@ namespace NoJaywalking.Prototype
             _scoreGainStarted[team] = Time.unscaledTime;
         }
 
-        private void OnGUI() => DrawUi();
+        // Kept as an explicit refresh entry point for UI previews and smoke tests.
         public void DrawUi()
         {
             if (!match)
             {
                 return;
             }
-            var previous = PrototypeGui.Begin();
             var frame = match.Frame;
             var pawn = match.LocalPawn;
-            PrototypeGui.Box(new Rect(424,14,432,72),new Color(.035f,.047f,.065f,.88f));
-            TeamScore(0,440,frame.redScore);
-            TeamScore(1,740,frame.blueScore);
-            DrawTimer(frame);
-            if (pawn)
+            timer.text = FormatTime(match.DisplaySecondsLeft);
+            roundCaption.text = string.Format(roundFormat, Mathf.Max(1, frame.round), Mathf.Max(1, frame.half));
+            for (var team = 0; team < teams.Length; team++)
             {
-                if (frame.phase == MatchPhase.Playing && pawn.State.role == PlayerRole.Driver)
+                RefreshTeam(team);
+            }
+            _promptVisible = false;
+            Show(crosshair, pawn && pawn.State.alive && pawn.State.role == PlayerRole.Pedestrian && frame.phase == MatchPhase.Playing);
+            Show(speedometer.gameObject, pawn && pawn.State.role == PlayerRole.Driver && frame.phase == MatchPhase.Playing);
+            if (pawn && frame.phase == MatchPhase.Playing)
+            {
+                var color = MatchRules.TeamColor(pawn.State.team);
+                if (pawn.State.role == PlayerRole.Driver)
                 {
-                    PrototypeSpeedometer.Draw(new Rect(1092,494,164,164),SpeedMph,
-                        _needleMph,pawn.State.boostFuel/4,MatchRules.TeamColor(pawn.State.team));
-                    if (Vector3.Dot(pawn.car.transform.up,Vector3.up) < .45f)
+                    speedometer.Refresh(SpeedMph, _needleMph, pawn.State.boostFuel / 4, color);
+                    if (pawn.car && (pawn.State.recoveryProgress > 0 || Vector3.Dot(pawn.car.transform.up, Vector3.up) < .45f))
                     {
-                        Prompt("Hold R to reset",pawn.State.recoveryProgress,MatchRules.TeamColor(pawn.State.team));
+                        Prompt(recoverPrompt, pawn.State.recoveryProgress, color);
                     }
                 }
-                else if (pawn.State.alive && frame.phase == MatchPhase.Playing)
+                else if (pawn.State.alive)
                 {
-                    PrototypeGui.Fill(new Rect(639,359,2,2),PrototypeGui.Paper);
                     var objective = match.NearestObjective(pawn.transform.position);
                     if (objective >= 0)
                     {
-                        var cooldown = match.ObjectiveCooldown(objective);
                         if (!match.ObjectivesUnlocked)
                         {
-                            Prompt("Payphones locked",-1,PrototypeGui.Muted);
+                            Prompt(lockedPrompt, -1, PrototypeGui.Muted);
                         }
-                        else if (cooldown > 0)
+                        else if (match.ObjectiveCooldown(objective) > 0)
                         {
-                            Prompt("Payphone recharging",-1,PrototypeGui.Muted);
+                            Prompt(cooldownPrompt, -1, PrototypeGui.Muted);
                         }
                         else if (objective != 3)
                         {
-                            Prompt("Hold E to use payphone",pawn.State.objectiveProgress,MatchRules.TeamColor(pawn.State.team));
+                            Prompt(usePrompt, pawn.State.objectiveProgress, color);
                         }
                         else
                         {
-                            Prompt("Press E on green",-1,PrototypeGui.Paper);
-                            var bar = new Rect(532,674,216,3);
-                            PrototypeGui.Progress(bar,1,new Color(.3f,.34f,.4f));
-                            PrototypeGui.Fill(new Rect(bar.x+bar.width*.3f,bar.y,bar.width*.4f,bar.height),new Color(.3f,.8f,.47f));
-                            PrototypeGui.Fill(new Rect(bar.x+bar.width*match.TimingMarker-1,bar.y-2,2,7),PrototypeGui.Paper);
+                            Prompt(timingPrompt, -1, PrototypeGui.Paper);
+                            Show(timingBar, true);
+                            var markerPosition = timingMarker.anchorMin;
+                            markerPosition.x = match.TimingMarker;
+                            timingMarker.anchorMin = timingMarker.anchorMax = markerPosition;
                         }
                     }
                 }
-                if (!pawn.State.alive && frame.phase == MatchPhase.Playing)
+                if (!pawn.State.alive)
                 {
-                    Prompt(match.ShowingDeathView ? "Eliminated" : "Spectating  ·  Tab to change player",-1,PrototypeGui.Paper);
+                    Prompt(match.ShowingDeathView ? eliminatedPrompt : spectatingPrompt, -1, PrototypeGui.Paper);
                 }
             }
-            if (frame.phase == MatchPhase.Playing && Time.unscaledTime < _noticeUntil && !string.IsNullOrEmpty(_notice))
+            Show(promptPanel, _promptVisible);
+            notice.text = _notice;
+            Show(notice.gameObject, frame.phase == MatchPhase.Playing && Time.unscaledTime < _noticeUntil && !string.IsNullOrEmpty(_notice));
+            Show(waitingPanel, frame.phase == MatchPhase.Waiting);
+            Show(countdownPanel, frame.phase == MatchPhase.Countdown);
+            countdownText.text = Mathf.CeilToInt(Mathf.Max(0, frame.secondsLeft)).ToString();
+            var finished = frame.phase == MatchPhase.Finished;
+            Show(resultsPanel, finished || (frame.phase == MatchPhase.RoundOver && !match.ShowingDeathView));
+            var winner = finished ? (frame.redScore == frame.blueScore ? -1 : frame.redScore > frame.blueScore ? 0 : 1)
+                : frame.half == MatchRules.Halves ? frame.roundWinner : frame.halfWinner;
+            winnerText.text = winner < 0 ? drawText : string.Format(winnerFormat, MatchRules.TeamName(winner));
+            winnerText.color = winner < 0 ? PrototypeGui.Paper : MatchRules.TeamColor(winner);
+            Show(rematchButton.gameObject, finished && match.Authority);
+            Show(menuButton.gameObject, finished);
+            Show(pausePanel, match.Paused);
+            var driving = pawn && pawn.State.role == PlayerRole.Driver;
+            Show(drivingControls, driving);
+            Show(pedestrianControls, !driving);
+            if (match.Paused && !_wasPaused)
             {
-                PrototypeGui.Label(new Rect(450,78,380,24),_notice,13,null,false,TextAnchor.MiddleCenter);
+                Select(resumeButton);
             }
-            if (frame.phase == MatchPhase.Waiting)
+            else if (finished && (!_wasFinished || _wasPaused) && !match.Paused)
             {
-                Panel("Waiting for players","The match starts with two players.");
+                Select(match.Authority ? rematchButton : menuButton);
             }
-            else if (frame.phase == MatchPhase.Countdown)
+            _wasPaused = match.Paused;
+            _wasFinished = finished;
+        }
+
+        private void RefreshTeam(int team)
+        {
+            var display = teams[team];
+            var color = MatchRules.TeamColor(team);
+            display.score.text = (team == 0 ? match.Frame.redScore : match.Frame.blueScore).ToString();
+            display.score.color = color;
+            var pedestrian = MatchRules.Role(team, Mathf.Max(1, match.Frame.half)) == PlayerRole.Pedestrian;
+            display.role.sprite = pedestrian ? pedestrianIcon : carIcon;
+            display.role.color = color;
+            var count = 0;
+            foreach (var pawn in match.Pawns)
             {
-                PrototypeGui.Label(new Rect(440,275,400,112),Mathf.CeilToInt(Mathf.Max(0,frame.secondsLeft)).ToString(),80,null,true,TextAnchor.MiddleCenter);
-            }
-            else if (frame.phase == MatchPhase.RoundOver && !match.ShowingDeathView)
-            {
-                Winner(frame.half == MatchRules.Halves ? frame.roundWinner : frame.halfWinner);
-            }
-            else if (frame.phase == MatchPhase.Finished)
-            {
-                Winner(frame.redScore == frame.blueScore ? -1 : frame.redScore > frame.blueScore ? 0 : 1);
-                if (match.Authority && PrototypeGui.Button(new Rect(492,397,296,42),"Play again"))
+                if (!pedestrian || !pawn || !pawn.State.active || pawn.State.team != team || count >= display.survivors.Length)
                 {
-                    match.Rematch();
+                    continue;
                 }
-                if (PrototypeGui.Button(new Rect(492,450,296,42),"Main menu"))
-                {
-                    PrototypeSession.ReturnToMenu();
-                }
+                var icon = display.survivors[count++];
+                icon.sprite = pawn.State.alive ? pedestrianIcon : eliminatedIcon;
+                icon.color = pawn.State.alive ? color : new Color(color.r, color.g, color.b, .75f);
             }
-            if (match.Paused)
+            for (var i = 0; i < display.survivors.Length; i++)
             {
-                PrototypeGui.Box(new Rect(0,0,1280,720),new Color(.02f,.025f,.04f,.55f));
-                Panel("Menu","",350);
-                PrototypeGui.Label(new Rect(489,393,302,100),pawn && pawn.State.role == PlayerRole.Driver
-                    ? "WASD  Drive\nSpace  Handbrake\nShift  Boost\nHold R  Reset when flipped"
-                    : "WASD  Walk\nMouse  Look\nSpace  Jump\nE  Payphone objectives",16,PrototypeGui.Muted);
-                if (PrototypeGui.Button(new Rect(492,535,296,42),"Leave match"))
-                {
-                    PrototypeSession.ReturnToMenu();
-                }
+                Show(display.survivors[i].gameObject, i < count);
             }
-            PrototypeGui.End(previous);
+            var elapsed = Time.unscaledTime - _scoreGainStarted[team];
+            Show(display.gain.gameObject, _scoreGains[team] > 0 && elapsed < ScoreGainDuration);
+            if (display.gain.gameObject.activeSelf)
+            {
+                var progress = Mathf.Clamp01(elapsed / ScoreGainDuration);
+                var pop = Mathf.Sin(Mathf.Clamp01(elapsed / .3f) * Mathf.PI);
+                color.a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, 1, progress));
+                display.gain.text = "+" + _scoreGains[team];
+                display.gain.color = color;
+                display.gain.fontSize = display.gainSize + 4 * pop;
+                display.gain.rectTransform.anchoredPosition = display.gainPosition + Vector2.up * (1 - Mathf.Pow(1 - progress, 3)) * 6;
+            }
+        }
+
+        private void Prompt(string text, float progress, Color color)
+        {
+            _promptVisible = true;
+            promptText.text = text;
+            Show(progressTrack, progress >= 0);
+            Show(timingBar, false);
+            progressFill.fillAmount = Mathf.Clamp01(progress);
+            progressFill.color = color;
+        }
+
+        private static void Select(Button button)
+        {
+            if (EventSystem.current)
+            {
+                EventSystem.current.SetSelectedGameObject(button.gameObject);
+            }
+        }
+
+        private static void Show(GameObject target, bool visible)
+        {
+            if (target.activeSelf != visible)
+            {
+                target.SetActive(visible);
+            }
+        }
+
+        public void Resume()
+        {
+            match.Resume();
+        }
+
+        public void Rematch()
+        {
+            match.Rematch();
+        }
+
+        public void LeaveMatch()
+        {
+            PrototypeSession.ReturnToMenu();
         }
 
         public static string FormatTime(float seconds)
         {
-            var totalSeconds = Mathf.CeilToInt(Mathf.Max(0,seconds));
-            return $"{totalSeconds/60:00}:{totalSeconds%60:00}";
-        }
-
-        private void DrawTimer(MatchFrame frame)
-        {
-            PrototypeGui.Label(new Rect(568,19,144,39),FormatTime(match.DisplaySecondsLeft),28,
-                PrototypeGui.Paper,false,TextAnchor.MiddleCenter,PrototypeGui.NumberFont);
-            PrototypeGui.Label(new Rect(559,61,162,16),$"ROUND {Mathf.Max(1,frame.round)}  ·  HALF {Mathf.Max(1,frame.half)}",
-                10,PrototypeGui.Muted,false,TextAnchor.MiddleCenter);
-        }
-
-        private void TeamScore(int team,float x,int score)
-        {
-            var color = MatchRules.TeamColor(team);
-            var role = MatchRules.Role(team,Mathf.Max(1,match.Frame.half));
-            PrototypeGui.Fill(new Rect(x-8,28,2,38),color);
-            PrototypeGui.Icon(new Rect(x,26,16,16),role == PlayerRole.Driver ? PrototypeGui.IconKind.Car : PrototypeGui.IconKind.Person,color);
-            PrototypeGui.Label(new Rect(x+22,25,36,19),MatchRules.TeamName(team).ToUpperInvariant(),11,PrototypeGui.Paper,false,TextAnchor.MiddleLeft);
-            PrototypeGui.Label(new Rect(x+60,19,40,38),score.ToString(),32,color,false,TextAnchor.MiddleCenter,PrototypeGui.NumberFont);
-            DrawScoreGain(team,x,color);
-            if (role != PlayerRole.Pedestrian)
-            {
-                return;
-            }
-            var count = 0;
-            foreach (var pawn in match.Pawns)
-            {
-                if (pawn && pawn.State.active && pawn.State.team == team)
-                {
-                    count++;
-                }
-            }
-            // Keep survivor icons under the team name, leaving room below its score.
-            var left = x + (56-count*13)/2;
-            foreach (var pawn in match.Pawns)
-            {
-                if (!pawn || !pawn.State.active || pawn.State.team != team)
-                {
-                    continue;
-                }
-                PrototypeGui.Icon(new Rect(left,53,12,18),PrototypeGui.IconKind.Person,
-                    pawn.State.alive ? color : new Color(color.r,color.g,color.b,.75f),pawn.State.alive);
-                left += 13;
-            }
-        }
-
-        private void DrawScoreGain(int team,float x,Color color)
-        {
-            var elapsed = Time.unscaledTime - _scoreGainStarted[team];
-            if (_scoreGains[team] <= 0 || elapsed >= ScoreGainDuration)
-            {
-                return;
-            }
-            var progress = Mathf.Clamp01(elapsed / ScoreGainDuration);
-            var rise = 1-Mathf.Pow(1-progress,3);
-            var pop = Mathf.Sin(Mathf.Clamp01(elapsed/.3f)*Mathf.PI);
-            color.a = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,1,progress));
-            PrototypeGui.Label(new Rect(x+54,67-rise*6,52,20),"+" + _scoreGains[team],
-                Mathf.RoundToInt(16+4*pop),color,false,TextAnchor.MiddleCenter,PrototypeGui.NumberFont);
-        }
-
-        private static void Winner(int team)
-        {
-            PrototypeGui.Label(new Rect(280,268,720,105),team < 0 ? "Draw" : MatchRules.TeamName(team) + " win",
-                68,team < 0 ? PrototypeGui.Paper : MatchRules.TeamColor(team),true,TextAnchor.MiddleCenter);
-        }
-
-        private static void Panel(string title,string subtitle,float height = 146)
-        {
-            PrototypeGui.Box(new Rect(464,250,352,height),PrototypeGui.Ink);
-            PrototypeGui.Label(new Rect(488,278,304,36),title,24,null,true,TextAnchor.MiddleCenter);
-            PrototypeGui.Label(new Rect(488,326,304,52),subtitle,16,PrototypeGui.Muted,false,TextAnchor.UpperCenter);
-        }
-
-        private static void Prompt(string text,float progress,Color color)
-        {
-            PrototypeGui.Fill(new Rect(505,640,270,32),new Color(.045f,.055f,.07f,.78f));
-            PrototypeGui.Label(new Rect(519,645,242,22),text,14,null,false,TextAnchor.MiddleCenter);
-            if (progress >= 0)
-            {
-                PrototypeGui.Progress(new Rect(532,670,216,2),progress,color);
-            }
+            var totalSeconds = Mathf.CeilToInt(Mathf.Max(0, seconds));
+            return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
         }
     }
 }

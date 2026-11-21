@@ -9,6 +9,9 @@ namespace NoJaywalking.Prototype
     public static class PrototypePresentation
     {
         private static bool _displayConfigured;
+        public const string DeckQuality = "Steam Deck";
+        public static bool IsSteamDeck => PrototypeSession.HasFlag("-steam-deck") ||
+            Environment.GetEnvironmentVariable("SteamDeck") == "1";
         public static readonly Color NightFill = new Color(.62f, .68f, .76f);
         public static readonly Color MoonColor = new Color(.82f, .88f, 1);
         public static readonly Color NightFog = new Color(.37f, .43f, .53f);
@@ -33,22 +36,32 @@ namespace NoJaywalking.Prototype
             {
                 _displayConfigured = true;
 #if !UNITY_EDITOR
-                var pc = Array.IndexOf(QualitySettings.names, "PC");
-                if (pc >= 0)
+                var quality = Array.IndexOf(QualitySettings.names, IsSteamDeck ? DeckQuality : "PC");
+                if (quality >= 0)
                 {
-                    QualitySettings.SetQualityLevel(pc, true);
+                    QualitySettings.SetQualityLevel(quality, true);
                 }
-                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset pipeline)
+                if (IsSteamDeck)
                 {
-                    pipeline.renderScale = 1;
+                    QualitySettings.vSyncCount = 0;
+                    QualitySettings.maxQueuedFrames = 1;
+                    Application.targetFrameRate = 60;
                 }
+                Debug.Log($"PROTOTYPE_RENDER_PROFILE quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} " +
+                    $"pipeline={QualitySettings.renderPipeline?.name} graphics={SystemInfo.graphicsDeviceType} " +
+                    $"gpu={SystemInfo.graphicsDeviceName} deck={IsSteamDeck}");
                 var args = Environment.GetCommandLineArgs();
-                // Explicit test/window arguments still work. Normal launches replace stale low-resolution preferences.
+                // Gamescope can report a virtual desktop size that differs from the Deck's screen.
+                // Explicit window/resolution arguments take priority over these defaults.
                 if (!Application.isBatchMode && Array.IndexOf(args, "-screen-width") < 0 &&
                     Array.IndexOf(args, "-screen-height") < 0 && Array.IndexOf(args, "-screen-fullscreen") < 0)
                 {
                     var display = Screen.currentResolution;
-                    Screen.SetResolution(display.width, display.height, FullScreenMode.FullScreenWindow);
+                    var steamDeck = IsSteamDeck;
+                    var width = steamDeck ? 1280 : display.width;
+                    var height = steamDeck ? 800 : display.height;
+                    Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
+                    Debug.Log($"PROTOTYPE_DISPLAY requested={width}x{height} deck={steamDeck} graphics={SystemInfo.graphicsDeviceType}");
                 }
 #endif
             }
@@ -93,7 +106,8 @@ namespace NoJaywalking.Prototype
 
         public static void ApplyScene(Scene scene)
         {
-            if (scene.name == "ParkingLot" || scene.name == "PrototypeMenu")
+            // The arena uses its scene-authored lighting, including its sun and skybox.
+            if (scene.name == "PrototypeMenu")
             {
                 ApplyNightLighting(scene);
             }

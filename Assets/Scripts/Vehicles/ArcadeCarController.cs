@@ -82,9 +82,15 @@ namespace NoJaywalking.Vehicles
             }
             wheels[0].collider.ConfigureVehicleSubsteps(5f, 8, 4);
             _configured = true;
-            Renderer carRenderer = carBody.GetComponent<Renderer>();
-            Material[] mats = carRenderer.materials;
-            brakeLight = mats[4];
+            if (carBody && carBody.TryGetComponent<Renderer>(out var carRenderer))
+            {
+                var materials = carRenderer.materials;
+                if (materials.Length > 4)
+                {
+                    brakeLight = materials[4];
+                    brakeLight.EnableKeyword("_EMISSION");
+                }
+            }
         }
 
         // Input is separate from physics so a seat, AI, or authoritative network driver
@@ -131,15 +137,9 @@ namespace NoJaywalking.Vehicles
             // S brakes while travelling forward, then becomes reverse at walking speed.
             var changingDirection = Mathf.Abs(speed) > 0.65f && _throttle * speed < -0.05f;
             var serviceBrake = changingDirection ? Mathf.Max(_brake, Mathf.Abs(_throttle)) : _brake;
-            if(serviceBrake <= 0)
+            if (brakeLight)
             {
-                brakeLight.EnableKeyword("_EMISSION");
-                brakeLight.SetColor("_EmissionColor", Color.black);
-            } 
-            else
-            {
-                brakeLight.EnableKeyword("_EMISSION");
-                brakeLight.SetColor("_EmissionColor", Color.red);
+                brakeLight.SetColor("_EmissionColor", serviceBrake > 0 || _handbrake ? Color.red : Color.black);
             }
                 var limit = _throttle >= 0 ? forwardTopSpeed : reverseTopSpeed;
             if (_boosting && _throttle > 0)

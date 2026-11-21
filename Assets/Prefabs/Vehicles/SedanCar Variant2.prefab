@@ -208,6 +208,18 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1773350948356594580}
     - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
+      propertyPath: lowSpeedSteering
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
+      propertyPath: highSpeedSteering
+      value: 13
+      objectReference: {fileID: 0}
+    - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
+      propertyPath: rollingResistance
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 8833525173968646279, guid: 5de0a431041be9348942487eaaac74a5, type: 3}
       propertyPath: wheels.Array.data[0].visual
       value: 
       objectReference: {fileID: 1169310625355317710}
