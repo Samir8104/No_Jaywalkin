@@ -172,10 +172,10 @@ public static class CarPlaygroundBuilder
             cameraObject.transform.position = carObject.transform.position + new Vector3(0, 2.8f, -7);
             cameraObject.transform.LookAt(carObject.transform.position + Vector3.up * 0.8f);
             cameraObject.AddComponent<AudioListener>();
-            cameraObject.AddComponent<CarFollowCamera>().target = car;
-            var driver = new GameObject("Playground Controls").AddComponent<CarPlaygroundDriver>();
+            cameraObject.AddComponent<CarFollowCameraController>().target = car;
+            var driver = new GameObject("Playground Controls").AddComponent<CarPlaygroundController>();
             driver.car = car;
-            PrototypeCanvasBuilder.AddPlayground(scene, driver);
+            GameCanvasBuilder.AddPlayground(scene, driver);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("CAR_PLAYGROUND_CREATED: " + ScenePath + " and " + PrefabPath);

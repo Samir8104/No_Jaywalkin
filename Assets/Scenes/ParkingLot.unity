@@ -22135,7 +22135,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dbd1cee50bdf9a742971c5cf97f3a68f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Prototype.PrototypeConnection
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.MatchConnectionManager
   manager: {fileID: 814134127}
   steamTransport: {fileID: 814134126}
   localTransport: {fileID: 814134124}
@@ -31069,7 +31069,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e511910fcbd061d4fb918aff2e192b61, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Prototype.PrototypeMatch
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.GameManager
   _isSetup: 0
   _prefabId: -2147483648
   _componentIndex: -2147483648

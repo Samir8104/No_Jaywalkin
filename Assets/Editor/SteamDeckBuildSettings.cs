@@ -1,5 +1,5 @@
 using System;
-using NoJaywalking.Prototype;
+using NoJaywalking;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -18,7 +18,7 @@ public sealed class SteamDeckBuildSettings : IPreprocessBuildWithReport
         Configure();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { LobbySampleMenuBuilder.ScenePath, PrototypeBuilder.ArenaPath },
+            scenes = new[] { MainMenuBuilder.ScenePath, GameBuilder.ArenaPath },
             locationPathName = "Builds/SteamDeckProton/No Jaywalking.exe",
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None
@@ -40,7 +40,7 @@ public sealed class SteamDeckBuildSettings : IPreprocessBuildWithReport
         {
             throw new BuildFailedException("The PC quality level is missing.");
         }
-        var index = Array.IndexOf(QualitySettings.names, PrototypePresentation.DeckQuality);
+        var index = Array.IndexOf(QualitySettings.names, GamePresentationManager.DeckQuality);
         if (index < 0)
         {
             index = levels.arraySize;
@@ -48,7 +48,7 @@ public sealed class SteamDeckBuildSettings : IPreprocessBuildWithReport
         }
         var pc = levels.GetArrayElementAtIndex(pcIndex);
         var deck = levels.GetArrayElementAtIndex(index);
-        deck.FindPropertyRelative("name").stringValue = PrototypePresentation.DeckQuality;
+        deck.FindPropertyRelative("name").stringValue = GamePresentationManager.DeckQuality;
         deck.FindPropertyRelative("customRenderPipeline").objectReferenceValue =
             pc.FindPropertyRelative("customRenderPipeline").objectReferenceValue;
         deck.FindPropertyRelative("lodBias").floatValue = pc.FindPropertyRelative("lodBias").floatValue;
@@ -63,7 +63,7 @@ public sealed class SteamDeckBuildSettings : IPreprocessBuildWithReport
         {
             return;
         }
-        var index = Array.IndexOf(QualitySettings.names, PrototypePresentation.DeckQuality);
+        var index = Array.IndexOf(QualitySettings.names, GamePresentationManager.DeckQuality);
         if (index < 0 || !QualitySettings.GetRenderPipelineAssetAt(index))
         {
             throw new BuildFailedException("Configure Steam Deck Graphics from Tools > No Jaywalking before building.");

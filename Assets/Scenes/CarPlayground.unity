@@ -4967,7 +4967,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0d1585eeefce9784690de367cc066f03, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Vehicles.CarPlaygroundDriver
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Vehicles.CarPlaygroundController
   car: {fileID: 580712109}
   titleText: {fileID: 1802477991}
   statusText: {fileID: 1802477990}
@@ -5516,7 +5516,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0985376fa9e5b3945b2aaa00d1c2d5fb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Vehicles.CarFollowCamera
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Vehicles.CarFollowCameraController
   target: {fileID: 580712109}
   offset: {x: 0, y: 2.8, z: -7}
   followSharpness: 8

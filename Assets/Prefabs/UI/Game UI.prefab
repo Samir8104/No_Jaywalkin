@@ -1111,7 +1111,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3545610045184834160}
-        m_TargetAssemblyTypeName: NoJaywalking.Prototype.PrototypeHud, Assembly-CSharp
+        m_TargetAssemblyTypeName: NoJaywalking.GameHudController, Assembly-CSharp
         m_MethodName: Resume
         m_Mode: 0
         m_Arguments:
@@ -1381,7 +1381,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3545610045184834160}
-        m_TargetAssemblyTypeName: NoJaywalking.Prototype.PrototypeHud, Assembly-CSharp
+        m_TargetAssemblyTypeName: NoJaywalking.GameHudController, Assembly-CSharp
         m_MethodName: LeaveMatch
         m_Mode: 0
         m_Arguments:
@@ -1841,7 +1841,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3545610045184834160}
-        m_TargetAssemblyTypeName: NoJaywalking.Prototype.PrototypeHud, Assembly-CSharp
+        m_TargetAssemblyTypeName: NoJaywalking.GameHudController, Assembly-CSharp
         m_MethodName: LeaveMatch
         m_Mode: 0
         m_Arguments:
@@ -4220,7 +4220,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3545610045184834160}
-        m_TargetAssemblyTypeName: NoJaywalking.Prototype.PrototypeHud, Assembly-CSharp
+        m_TargetAssemblyTypeName: NoJaywalking.GameHudController, Assembly-CSharp
         m_MethodName: Rematch
         m_Mode: 0
         m_Arguments:
@@ -5301,7 +5301,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1bfb9e33ec8fd1f4698233502f957453, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Prototype.PrototypeHud
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.GameHudController
   match: {fileID: 0}
   teams:
   - score: {fileID: 6729949406472480241}
@@ -7773,7 +7773,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 76d66bee8af106148b19e166cc296792, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Prototype.PrototypeSpeedometer
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.SpeedometerController
   speed: {fileID: 1558051382887759770}
   needle: {fileID: 760457561441612956}
   boostFill: {fileID: 8789983487745421499}

@@ -46,7 +46,7 @@ public sealed class VehiclePhysicsSmokeTest : MonoBehaviour
     {
         _car = FindFirstObjectByType<ArcadeCarController>();
         Require(_car, "Car prefab was not present in the playground.");
-        FindFirstObjectByType<CarPlaygroundDriver>().enabled = false;
+        FindFirstObjectByType<CarPlaygroundController>().enabled = false;
         Application.runInBackground = true;
         Time.timeScale = 3;
 

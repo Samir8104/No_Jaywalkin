@@ -699,7 +699,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f2a3dc6d76a5f6489b793db22f8740b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.Prototype.PrototypePawn
+  m_EditorClassIdentifier: Assembly-CSharp::NoJaywalking.PawnController
   character: {fileID: 8674058276799158447}
   model: {fileID: 7074671130357067863}
   leftLeg: {fileID: 7522952878727707542}

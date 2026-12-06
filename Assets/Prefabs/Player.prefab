@@ -72,7 +72,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c8d1aad40c27db24c9a357015c301e45, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayerController
   playerCamera: {fileID: 3656351589986884806}
   walkSpeed: 4
   runSpeed: 8

@@ -6,7 +6,7 @@ Controls: **WASD / arrow keys** drive, **Space** handbrakes, **Left Shift** brak
 
 The reusable prefab is `Assets/Prefabs/Vehicles/ArcadeCar.prefab`. Place its root about 0.9 metres above the ground. It contains a 1,200 kg Rigidbody, compound body colliders, four WheelColliders, and separate wheel visual pivots. Wheel ordering is front left, front right, rear left, rear right. Local +Z is forward, +Y is up, and scale should stay at (1, 1, 1).
 
-`ArcadeCarController` accepts `SetInput(throttle, steering, handbrake, brake)`. Throttle and steering range from -1 to 1; brake ranges from 0 to 1. The prefab does not read keyboard input itself. The playground's separate `CarPlaygroundDriver` supplies keyboard input and reset behavior. A seat, AI, or network driver can use the same API later. Speed limits are metres/second; torque fields are Newton-metres. The speed limits taper engine torque without clamping collision velocity.
+`ArcadeCarController` accepts `SetInput(throttle, steering, handbrake, brake)`. Throttle and steering range from -1 to 1; brake ranges from 0 to 1. The prefab does not read keyboard input itself. The playground's separate `CarPlaygroundController` supplies keyboard input and reset behavior. A seat, AI, or network driver can use the same API later. Speed limits are metres/second; torque fields are Newton-metres. The speed limits taper engine torque without clamping collision velocity.
 
 Tune power, braking, steering, handbrake grip, anti-roll force, and centre of mass on the controller. Tune spring strength, damping, travel, and tyre friction on the WheelColliders. `GetWorldPose` drives each wheel's position and rotation so suspension, steering, and wheel spin are visible.
 
